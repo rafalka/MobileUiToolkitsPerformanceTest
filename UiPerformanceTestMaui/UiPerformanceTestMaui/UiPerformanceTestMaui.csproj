@@ -1,0 +1,120 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <!-- Target framework follows UseMauiVersion (10, 11, ...), defaulting to the SDK major
+             selected by global.json. Uncomment or pass -p:UseMauiVersion=11 to override. -->
+        <!-- <UseMauiVersion>11</UseMauiVersion> -->
+
+        <!-- Note for MacCatalyst:
+        The default runtime is maccatalyst-x64, except in Release config, in which case the default is maccatalyst-x64;maccatalyst-arm64.
+        When specifying both architectures, use the plural <RuntimeIdentifiers> instead of the singular <RuntimeIdentifier>.
+        The Mac App Store will NOT accept apps with ONLY maccatalyst-arm64 indicated;
+        either BOTH runtimes must be indicated or ONLY macatalyst-x64. -->
+        <!-- For example: <RuntimeIdentifiers>maccatalyst-x64;maccatalyst-arm64</RuntimeIdentifiers> -->
+
+        <OutputType>Exe</OutputType>
+        <RootNamespace>UiPerformanceTestMaui</RootNamespace>
+        <UseMaui>true</UseMaui>
+        <SingleProject>true</SingleProject>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <LangVersion>preview</LangVersion>
+        <!-- Language benchmarks include unsafe pointer fill/copy workloads. -->
+        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+
+        <!-- Versions -->
+        <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
+        <ApplicationVersion>1</ApplicationVersion>
+
+        <!-- To develop, package, and publish an app to the Microsoft Store, see: https://aka.ms/MauiTemplateUnpackaged -->
+        <WindowsPackageType>None</WindowsPackageType>
+    </PropertyGroup>
+
+    <PropertyGroup>
+        <_DotNetSdkMajorVersion>$([System.String]::Copy('$(NETCoreSdkVersion)').Split('.')[0])</_DotNetSdkMajorVersion>
+        <UseMauiVersion Condition="'$(UseMauiVersion)' == ''">$(_DotNetSdkMajorVersion)</UseMauiVersion>
+        <MauiXamlInflator>SourceGen</MauiXamlInflator>
+        <TargetFrameworks>net$(UseMauiVersion).0-android;net$(UseMauiVersion).0-ios;net$(UseMauiVersion).0-maccatalyst</TargetFrameworks>
+        <ApplicationId>com.companyname.uiperformancetestmaui$(UseMauiVersion)</ApplicationId>
+        <ApplicationTitle>UI Perf Test MAUI $(UseMauiVersion)</ApplicationTitle>
+    </PropertyGroup>
+
+    <PropertyGroup Condition="'$(UseMauiVersion)' == '10'">
+        <AndroidEnableMarshalMethods>true</AndroidEnableMarshalMethods>
+        <MauiVersion>10.0.130</MauiVersion>
+        <ExtensionsLoggingVersion>10.0.15</ExtensionsLoggingVersion>
+        <!-- Use CoreCLR on Android. NOTE: Does not compile -->
+<!--        <UseMonoRuntime Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">false</UseMonoRuntime>-->
+    </PropertyGroup>
+
+    <PropertyGroup Condition="'$(UseMauiVersion)' == '11'">
+        <MauiVersion>11.0.10</MauiVersion>
+        <ExtensionsLoggingVersion>11.0.0</ExtensionsLoggingVersion>
+    </PropertyGroup>
+
+    <Target Name="ValidateMauiVersion" BeforeTargets="CollectPackageReferences;PrepareForBuild;Restore">
+        <Error Condition="'$(MauiVersion)' == ''"
+               Text="Unsupported UseMauiVersion '$(UseMauiVersion)'. Add a PropertyGroup that sets MauiVersion for this major, or set UseMauiVersion to a supported value / update global.json." />
+    </Target>
+
+    <PropertyGroup>
+        <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">15.0</SupportedOSPlatformVersion>
+        <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'">17.0</SupportedOSPlatformVersion>
+        <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">24.0</SupportedOSPlatformVersion>
+        <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</SupportedOSPlatformVersion>
+        <TargetPlatformMinVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</TargetPlatformMinVersion>
+    </PropertyGroup>
+
+    <!--
+      Profiling: pass -p:Profiling=true to enable .NET diagnostic ports for dotnet-trace / dsrouter.
+      Sets EnableDiagnostics and DiagnosticPort/Suspend; Address and ListenMode are platform-specific.
+    -->
+    <PropertyGroup Condition="'$(Profiling)' == 'true'">
+        <EnableDiagnostics>true</EnableDiagnostics>
+        <DiagnosticPort>9000</DiagnosticPort>
+        <DiagnosticSuspend>false</DiagnosticSuspend>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(Profiling)' == 'true' AND $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">
+        <DiagnosticAddress>127.0.0.1</DiagnosticAddress>
+        <DiagnosticListenMode>listen</DiagnosticListenMode>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(Profiling)' == 'true' AND $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">
+        <DiagnosticAddress>10.0.2.2</DiagnosticAddress>
+        <DiagnosticListenMode>connect</DiagnosticListenMode>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <!-- App icon foreground is versioned (appiconfg10.svg, appiconfg11.svg, …) so side-by-side
+             installs of different UseMauiVersion builds are visually distinct on the home screen. -->
+        <MauiIcon Include="Resources\AppIcon\appicon.svg"
+                  ForegroundFile="Resources\AppIcon\appiconfg$(UseMauiVersion).svg"
+                  Color="#512BD4" />
+
+        <!-- Splash Screen -->
+        <MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#512BD4" BaseSize="128,128" />
+
+        <!-- Images -->
+        <MauiImage Include="Resources\Images\*" />
+        <MauiImage Update="Resources\Images\dotnet_bot.png" Resize="True" BaseSize="300,185" />
+
+        <!-- Custom Fonts -->
+        <MauiFont Include="Resources\Fonts\*" />
+
+        <!-- Raw Assets (also remove the "Resources\Raw" prefix) -->
+        <MauiAsset Include="Resources\Raw\**" LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
+        <!-- Shared datasets / config at repository root -->
+        <MauiAsset Include="..\..\LocationSchedules.json" LogicalName="LocationSchedules.json" />
+        <MauiAsset Include="..\..\LanguageBenchmarks.json" LogicalName="LanguageBenchmarks.json" />
+        <MauiAsset Include="Platforms\iOS\Resources\no_photo.png" LogicalName="no_photo.png" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)"/>
+        <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="$(ExtensionsLoggingVersion)" />
+        <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
+        <PackageReference Include="DrawnUi.Maui" Version="1.10.8.16" />
+        <PackageReference Include="SkiaSharp" Version="4.157.0" />
+        <PackageReference Include="SkiaUi.Maui" Version="1.18.0" />
+    </ItemGroup>
+
+</Project>

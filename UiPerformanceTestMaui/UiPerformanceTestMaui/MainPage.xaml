@@ -1,0 +1,26 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:draw="http://schemas.appomobi.com/drawnUi/2023/draw"
+             x:Class="UiPerformanceTestMaui.MainPage">
+    <ContentPage.Resources>
+        <ControlTemplate x:Name="ButtonTemplate" x:Key="ButtonTemplate">
+            <Button
+                HorizontalOptions="Center"
+                />
+        </ControlTemplate>
+        <Style ApplyToDerivedTypes="True" TargetType="draw:SkiaLabel">
+            <Setter Property="TextColor" Value="Black" />
+            <Setter Property="FontSize" Value="14" />
+        </Style>
+    </ContentPage.Resources>
+
+    <ScrollView>
+        <VerticalStackLayout
+            x:Name="ContentLayout"
+            Padding="30,0"
+            Spacing="25">
+        </VerticalStackLayout>
+    </ScrollView>
+
+</ContentPage>

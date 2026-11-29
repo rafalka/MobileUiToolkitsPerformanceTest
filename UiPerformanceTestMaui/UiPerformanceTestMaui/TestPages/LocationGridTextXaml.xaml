@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<testPages:LocationGridTestBasePage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                                    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+                                    xmlns:testPages="clr-namespace:UiPerformanceTestMaui.TestPages"
+                                    xmlns:uiPerformanceTestMaui="clr-namespace:UiPerformanceTestMaui"
+                                    xmlns:utils="clr-namespace:UiPerformanceTestMaui.Utils"
+                                    x:Class="UiPerformanceTestMaui.TestPages.LocationGridTextXaml"
+                                    x:DataType="testPages:LocationGridTextXaml">
+    <ContentPage.Resources>
+        <Style x:Key="ValueLabelStyle" TargetType="Label">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="TextColor" Value="Black" />
+            <Setter Property="VerticalOptions" Value="Fill" />
+            <Setter Property="HorizontalOptions" Value="Fill" />
+            <Setter Property="VerticalTextAlignment" Value="Center" />
+            <Setter Property="HorizontalTextAlignment" Value="Center" />
+            <Setter Property="BackgroundColor" Value="White" />
+        </Style>
+        <Style x:Key="StoreLabelStyle" TargetType="Label" BasedOn="{StaticResource ValueLabelStyle}">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontAttributes" Value="Bold" />
+            <Setter Property="Padding" Value="24,0,0,0" />
+        </Style>
+
+        <Style x:Key="EmployeeLabelStyle" TargetType="Label" BasedOn="{StaticResource ValueLabelStyle}">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontAttributes" Value="Bold" />
+            <Setter Property="VerticalOptions" Value="Center" />
+            <Setter Property="LineBreakMode" Value="TailTruncation" />
+        </Style>
+        <Style x:Key="EmployeeScheduleStackStyle" TargetType="HorizontalStackLayout">
+            <Setter Property="HeightRequest" Value="40" />
+            <Setter Property="Spacing" Value="12" />
+            <Setter Property="Padding" Value="12, 0, 4, 0" />
+            <Setter Property="BackgroundColor" Value="White" />
+        </Style>
+        <Style x:Key="EmployeeImageStyle" TargetType="Image">
+            <Setter Property="WidthRequest" Value="24" />
+            <Setter Property="HeightRequest" Value="24" />
+            <Setter Property="VerticalOptions" Value="Center" />
+            <Setter Property="Source" Value="{x:Static utils:MauiSkiaExtensions.NoPhotoImageSource}" />
+        </Style>
+        
+        <DataTemplate x:Key="StoreLabelTemplate" x:DataType="testPages:LocationsScheduleVm">
+            <Label
+                Style="{StaticResource StoreLabelStyle}"
+                Text="{Binding Store}" />
+        </DataTemplate>
+        <DataTemplate x:Key="EmployeeNameTemplate" x:DataType="testPages:ScheduleEmployeeVm">
+            <HorizontalStackLayout
+                Style="{StaticResource EmployeeScheduleStackStyle}">
+                <Image Style="{StaticResource EmployeeImageStyle}" />
+                <Label
+                    Style="{StaticResource EmployeeLabelStyle}"
+                    Text="{Binding Name}" />
+            </HorizontalStackLayout>
+        </DataTemplate>
+        <DataTemplate x:Key="StartTimeTemplate" x:DataType="testPages:ScheduleEmployeeVm">
+            <Label
+                HeightRequest="40"
+                Style="{StaticResource ValueLabelStyle}"
+                Text="{Binding StartTime}" />
+        </DataTemplate>
+        <DataTemplate x:Key="EndTimeTemplate" x:DataType="testPages:ScheduleEmployeeVm">
+            <Label
+                HeightRequest="40"
+                Style="{StaticResource ValueLabelStyle}"
+                Text="{Binding EndTime}" />
+        </DataTemplate>
+
+        <DataTemplate x:Key="BindableLayoutTemplate" x:DataType="testPages:LocationGridTextXaml">
+            <ScrollView>
+                <!-- Same columns as the single grid: the employee stack spans the last three 2*,*,* columns,
+                     so its rows (2*,*,* with the same spacing) line up exactly with them. -->
+                <VerticalStackLayout
+                    Padding="1"
+                    Spacing="1"
+                    BackgroundColor="LightGray"
+                    BindableLayout.ItemsSource="{Binding Schedule}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="testPages:LocationsScheduleVm">
+                            <Grid ColumnDefinitions="2*,2*,*,*" ColumnSpacing="1">
+                                <Label
+                                    Grid.Column="0"
+                                    Style="{StaticResource StoreLabelStyle}"
+                                    Text="{Binding Store}" />
+                                <VerticalStackLayout
+                                    Grid.Column="1"
+                                    Grid.ColumnSpan="3"
+                                    Spacing="1"
+                                    HorizontalOptions="Fill"
+                                    BindableLayout.ItemsSource="{Binding EmployeeSchedules}">
+                                    <BindableLayout.ItemTemplate>
+                                        <DataTemplate x:DataType="testPages:ScheduleEmployeeVm">
+                                            <Grid ColumnDefinitions="2*,*,*"
+                                                  ColumnSpacing="1"
+                                                  RowDefinitions="40">
+                                                <HorizontalStackLayout
+                                                    Grid.Column="0"
+                                                    Style="{StaticResource EmployeeScheduleStackStyle}">
+                                                    <Image Style="{StaticResource EmployeeImageStyle}" />
+                                                    <Label
+                                                        Style="{StaticResource EmployeeLabelStyle}"
+                                                        Text="{Binding Name}" />
+                                                </HorizontalStackLayout>
+                                                <Label
+                                                    Grid.Column="1"
+                                                    HeightRequest="40"
+                                                    Style="{StaticResource ValueLabelStyle}"
+                                                    Text="{Binding StartTime}" />
+                                                <Label
+                                                    Grid.Column="2"
+                                                    HeightRequest="40"
+                                                    Style="{StaticResource ValueLabelStyle}"
+                                                    Text="{Binding EndTime}" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </BindableLayout.ItemTemplate>
+                                </VerticalStackLayout>
+                            </Grid>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+            </ScrollView>
+        </DataTemplate>
+
+    </ContentPage.Resources>
+    <!--
+    <uiPerformanceTestMaui:UiBenchmarkBasePage.PageContent>
+
+    </uiPerformanceTestMaui:UiBenchmarkBasePage.PageContent>
+-->
+</testPages:LocationGridTestBasePage>

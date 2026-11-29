@@ -1,0 +1,9 @@
+{
+  "IntegerLoopIterations": 50000000,
+  "FloatingPointIterations": 20000000,
+  "MethodCallIterations": 30000000,
+  "ArrayElementCount": 2000000,
+  "SpanElementCount": 512,
+  "SpanOuterIterations": 200000,
+  "UnsafeElementCount": 2000000
+}

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<local:PerformanceTestPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                           xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+                           xmlns:local="clr-namespace:UiPerformanceTestMaui"
+                           x:Class="UiPerformanceTestMaui.UiBenchmarkBasePage">
+    <ContentPage.Content>
+        <Grid RowDefinitions="Auto,*,Auto"
+              ColumnDefinitions="*">
+            <ScrollView Grid.Row="0"
+                        Orientation="Horizontal">
+                <HorizontalStackLayout
+                    x:Name="TestButtonsLayout"
+                    Spacing="16">
+                    
+                </HorizontalStackLayout>
+            </ScrollView>
+            <ContentView
+                Grid.Row="1"
+                x:Name="ContentContainer" />
+            <Label
+                Grid.Row="2"
+                VerticalOptions="End"
+                VerticalTextAlignment="End"
+                LineBreakMode="WordWrap"
+                MaxLines="10"
+                x:Name="Output" />
+        </Grid>
+    </ContentPage.Content>
+</local:PerformanceTestPage>

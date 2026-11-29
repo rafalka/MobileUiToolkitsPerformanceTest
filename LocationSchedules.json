@@ -1,0 +1,977 @@
+[
+  {
+    "Store": "100 Maple Grove",
+    "EmployeeSchedules": [
+      {
+        "Name": "Dakota Quincy",
+        "StartTime": "10:00 AM",
+        "EndTime": "2:30 PM"
+      },
+      {
+        "Name": "Cameron Gibson",
+        "StartTime": "1:30 PM",
+        "EndTime": "6:30 PM"
+      },
+      {
+        "Name": "Peyton Keller",
+        "StartTime": "10:30 AM",
+        "EndTime": "5:30 PM"
+      }
+    ]
+  },
+  {
+    "Store": "107 Riverside Mall",
+    "EmployeeSchedules": [
+      {
+        "Name": "Taylor Kirby",
+        "StartTime": "1:30 PM",
+        "EndTime": "6:30 PM"
+      },
+      {
+        "Name": "Logan Quincy",
+        "StartTime": "9:00 AM",
+        "EndTime": "5:30 PM"
+      },
+      {
+        "Name": "Skyler Shelton",
+        "StartTime": "12:00 PM",
+        "EndTime": "5:00 PM"
+      }
+    ]
+  },
+  {
+    "Store": "114 Oakwood",
+    "EmployeeSchedules": [
+      {
+        "Name": "Rowan Coleman",
+        "StartTime": "12:00 PM",
+        "EndTime": "4:00 PM"
+      },
+      {
+        "Name": "Micah Grant",
+        "StartTime": "10:30 AM",
+        "EndTime": "5:30 PM"
+      }
+    ]
+  },
+  {
+    "Store": "121 Harbour Point Centre",
+    "EmployeeSchedules": [
+      {
+        "Name": "Blake Irving",
+        "StartTime": "8:30 AM",
+        "EndTime": "4:30 PM"
+      },
+      {
+        "Name": "Skyler Lawson",
+        "StartTime": "1:30 PM",
+        "EndTime": "6:30 PM"
+      },
+      {
+        "Name": "Drew Barrett",
+        "StartTime": "9:00 AM",
+        "EndTime": "5:30 PM"
+      },
+      {
+        "Name": "Sam Monroe",
+        "StartTime": "9:00 AM",
+        "EndTime": "1:30 PM"
+      }
+    ]
+  },
+  {
+    "Store": "128 Cedar Hill",
+    "EmployeeSchedules": [
+      {
+        "Name": "Peyton Monroe",
+        "StartTime": "8:30 AM",
+        "EndTime": "3:00 PM"
+      },
+      {
+        "Name": "Kendall Shelton",
+        "StartTime": "9:00 AM",
+        "EndTime": "5:00 PM"
+      },
+      {
+        "Name": "Remy Lawson",
+        "StartTime": "1:30 PM",
+        "EndTime": "6:30 PM"
+      }
+    ]
+  },
+  {
+    "Store": "135 Central Plaza",
+    "EmployeeSchedules": [
+      {
+        "Name": "Hayden Ellis",
+        "StartTime": "1:30 PM",
+        "EndTime": "5:30 PM"
+      }
+    ]
+  },
+  {
+    "Store": "142 Willow Park",
+    "EmployeeSchedules": [
+      {
+        "Name": "Morgan Walsh",
+        "StartTime": "9:30 AM",
+        "EndTime": "5:30 PM"
+      },
+      {
+        "Name": "Robin Jensen",
+        "StartTime": "12:30 PM",
+        "EndTime": "5:30 PM"
+      },
+      {
+        "Name": "Avery Reed",
+        "StartTime": "8:30 AM",
+        "EndTime": "5:00 PM"
+      }
+    ]
+  },
+  {
+    "Store": "149 Lakeview Commons",
+    "EmployeeSchedules": [
+      {
+        "Name": "Reese Walsh",
+        "StartTime": "11:00 AM",
+        "EndTime": "5:30 PM"
+      }
+    ]
+  },
+  {
+    "Store": "156 Pine Ridge",
+    "EmployeeSchedules": [
+      {
+        "Name": "Lane Whitaker",
+        "StartTime": "8:30 AM",
+        "EndTime": "5:30 PM"
+      },
+      {
+        "Name": "Jordan Quincy",
+        "StartTime": "9:30 AM",
+        "EndTime": "5:30 PM"
+      }
+    ]
+  },
+  {
+    "Store": "163 Sunset Square",
+    "EmployeeSchedules": [
+      {
+        "Name": "Kendall Fisher",
+        "StartTime": "9:30 AM",
+        "EndTime": "5:30 PM"
+      },
+      {
+        "Name": "Peyton Coleman",
+        "StartTime": "11:00 AM",
+        "EndTime": "3:30 PM"
+      }
+    ]
+  },
+  {
+    "Store": "170 Granite Falls",
+    "EmployeeSchedules": [
+      {
+        "Name": "Parker Ellis",
+        "StartTime": "2:00 PM",
+        "EndTime": "6:30 PM"
+      }
+    ]
+  },
+  {
+    "Store": "177 Elm Street",
+    "EmployeeSchedules": [
+      {
+        "Name": "Tatum Whitaker",
+        "StartTime": "1:00 PM",
+        "EndTime": "5:00 PM"
+      },
+      {
+        "Name": "Quinn Walsh",
+        "StartTime": "12:00 PM",
+        "EndTime": "4:00 PM"
+      }
+    ]
+  },
+  {
+    "Store": "184 Northgate",
+    "EmployeeSchedules": [
+      {
+        "Name": "Taylor Sullivan",
+        "StartTime": "10:30 AM",
+        "EndTime": "5:30 PM"
+      },
+      {
+        "Name": "Rowan Owens",
+        "StartTime": "9:00 AM",
+        "EndTime": "1:30 PM"
+      },
+      {
+        "Name": "Jordan Reed",
+        "StartTime": "10:00 AM",
+        "EndTime": "5:30 PM"
+      },
+      {
+        "Name": "Rowan Nolan",
+        "StartTime": "12:00 PM",
+        "EndTime": "4:30 PM"
+      }
+    ]
+  },
+  {
+    "Store": "191 Silver Creek",
+    "EmployeeSchedules": [
+      {
+        "Name": "Cameron Mitchell",
+        "StartTime": "9:00 AM",
+        "EndTime": "2:30 PM"
+      }
+    ]
+  },
+  {
+    "Store": "198 Brookfield",
+    "EmployeeSchedules": [
+      {
+        "Name": "Harper Turner",
+        "StartTime": "8:30 AM",
+        "EndTime": "5:00 PM"
+      },
+      {
+        "Name": "Blake Dalton",
+        "StartTime": "12:00 PM",
+        "EndTime": "5:30 PM"
+      },
+      {
+        "Name": "Jamie Reed",
+        "StartTime": "1:30 PM",
+        "EndTime": "4:30 PM"
+      }
+    ]
+  },
+  {
+    "Store": "205 Westwood Centre",
+    "EmployeeSchedules": [
+      {
+        "Name": "Rowan Ellis",
+        "StartTime": "9:00 AM",
+        "EndTime": "5:30 PM"
+      },
+      {
+        "Name": "Jamie Fisher",
+        "StartTime": "8:30 AM",
+        "EndTime": "1:00 PM"
+      },
+      {
+        "Name": "Charlie Quincy",
+        "StartTime": "12:00 PM",
+        "EndTime": "5:30 PM"
+      },
+      {
+        "Name": "Oakley Fletcher",
+        "StartTime": "10:30 AM",
+        "EndTime": "5:00 PM"
+      },
+      {
+        "Name": "Dakota Ramsey",
+        "StartTime": "9:00 AM",
+        "EndTime": "5:30 PM"
+      }
+    ]
+  },
+  {
+    "Store": "212 Highland Park",
+    "EmployeeSchedules": [
+      {
+        "Name": "Logan Shelton",
+        "StartTime": "3:30 PM",
+        "EndTime": "6:30 PM"
+      },
+      {
+        "Name": "Dakota Kirby",
+        "StartTime": "8:30 AM",
+        "EndTime": "5:30 PM"
+      }
+    ]
+  },
+  {
+    "Store": "219 Meadowbrook",
+    "EmployeeSchedules": [
+      {
+        "Name": "Emerson Porter",
+        "StartTime": "8:30 AM",
+        "EndTime": "3:30 PM"
+      },
+      {
+        "Name": "Emerson Hartley",
+        "StartTime": "2:00 PM",
+        "EndTime": "8:30 PM"
+      },
+      {
+        "Name": "Harper Owens",
+        "StartTime": "10:30 AM",
+        "EndTime": "2:30 PM"
+      },
+      {
+        "Name": "Blake Mitchell",
+        "StartTime": "9:00 AM",
+        "EndTime": "5:30 PM"
+      }
+    ]
+  },
+  {
+    "Store": "226 Fairview Mall",
+    "EmployeeSchedules": [
+      {
+        "Name": "Lane Lawson",
+        "StartTime": "1:00 PM",
+        "EndTime": "6:30 PM"
+      },
+      {
+        "Name": "Micah Sullivan",
+        "StartTime": "1:30 PM",
+        "EndTime": "4:30 PM"
+      },
+      {
+        "Name": "Jesse Turner",
+        "StartTime": "8:30 AM",
+        "EndTime": "5:30 PM"
+      },
+      {
+        "Name": "Casey Nolan",
+        "StartTime": "1:30 PM",
+        "EndTime": "5:30 PM"
+      },
+      {
+        "Name": "Drew Mitchell",
+        "StartTime": "2:00 PM",
+        "EndTime": "5:00 PM"
+      },
+      {
+        "Name": "Peyton Reed",
+        "StartTime": "1:30 PM",
+        "EndTime": "4:30 PM"
+      }
+    ]
+  },
+  {
+    "Store": "233 Kingsway",
+    "EmployeeSchedules": [
+      {
+        "Name": "Jordan Grant",
+        "StartTime": "9:00 AM",
+        "EndTime": "5:26 PM"
+      }
+    ]
+  },
+  {
+    "Store": "240 Stonebridge",
+    "EmployeeSchedules": [
+      {
+        "Name": "Noel Young",
+        "StartTime": "8:30 AM",
+        "EndTime": "5:30 PM"
+      },
+      {
+        "Name": "Parker Norris",
+        "StartTime": "10:30 AM",
+        "EndTime": "6:30 PM"
+      },
+      {
+        "Name": "Reese Ellis",
+        "StartTime": "9:00 AM",
+        "EndTime": "1:30 PM"
+      },
+      {
+        "Name": "Cameron Hughes",
+        "StartTime": "10:00 AM",
+        "EndTime": "5:30 PM"
+      }
+    ]
+  },
+  {
+    "Store": "247 Ashford",
+    "EmployeeSchedules": [
+      {
+        "Name": "Taylor Underwood",
+        "StartTime": "8:30 AM",
+        "EndTime": "3:00 PM"
+      },
+      {
+        "Name": "Tatum Anderson",
+        "StartTime": "12:00 PM",
+        "EndTime": "6:30 PM"
+      },
+      {
+        "Name": "Alex Jensen",
+        "StartTime": "12:30 PM",
+        "EndTime": "5:00 PM"
+      },
+      {
+        "Name": "Logan Hartley",
+        "StartTime": "11:00 AM",
+        "EndTime": "4:00 PM"
+      },
+      {
+        "Name": "Kai Barrett",
+        "StartTime": "1:00 PM",
+        "EndTime": "5:30 PM"
+      }
+    ]
+  },
+  {
+    "Store": "254 Bayside Galleria",
+    "EmployeeSchedules": [
+      {
+        "Name": "Peyton Lawson",
+        "StartTime": "9:00 AM",
+        "EndTime": "1:30 PM"
+      },
+      {
+        "Name": "Harper Fletcher",
+        "StartTime": "10:30 AM",
+        "EndTime": "5:30 PM"
+      },
+      {
+        "Name": "Noel Jensen",
+        "StartTime": "8:30 AM",
+        "EndTime": "5:30 PM"
+      },
+      {
+        "Name": "Elliot Thornton",
+        "StartTime": "3:30 PM",
+        "EndTime": "9:00 PM"
+      },
+      {
+        "Name": "Kai Quincy",
+        "StartTime": "9:00 AM",
+        "EndTime": "5:30 PM"
+      }
+    ]
+  },
+  {
+    "Store": "261 Redwood Plaza",
+    "EmployeeSchedules": [
+      {
+        "Name": "Riley Barrett",
+        "StartTime": "9:30 AM",
+        "EndTime": "2:30 PM"
+      },
+      {
+        "Name": "Sam Walsh",
+        "StartTime": "11:00 AM",
+        "EndTime": "4:00 PM"
+      },
+      {
+        "Name": "Alex Norris",
+        "StartTime": "3:00 PM",
+        "EndTime": "9:00 PM"
+      }
+    ]
+  },
+  {
+    "Store": "268 Clearwater",
+    "EmployeeSchedules": [
+      {
+        "Name": "Rowan Brooks",
+        "StartTime": "8:30 AM",
+        "EndTime": "5:30 PM"
+      },
+      {
+        "Name": "Elliot Grant",
+        "StartTime": "9:30 AM",
+        "EndTime": "6:30 PM"
+      },
+      {
+        "Name": "Logan Whitaker",
+        "StartTime": "9:00 AM",
+        "EndTime": "5:30 PM"
+      }
+    ]
+  },
+  {
+    "Store": "275 Foxhill",
+    "EmployeeSchedules": [
+      {
+        "Name": "Frankie Owens",
+        "StartTime": "8:30 AM",
+        "EndTime": "5:30 PM"
+      },
+      {
+        "Name": "Kai Porter",
+        "StartTime": "12:30 PM",
+        "EndTime": "3:00 PM"
+      },
+      {
+        "Name": "Micah Carter",
+        "StartTime": "3:30 PM",
+        "EndTime": "6:30 PM"
+      }
+    ]
+  },
+  {
+    "Store": "282 Crescent Heights",
+    "EmployeeSchedules": [
+      {
+        "Name": "Shawn Vaughn",
+        "StartTime": "12:30 PM",
+        "EndTime": "4:00 PM"
+      }
+    ]
+  },
+  {
+    "Store": "289 Hampton Court",
+    "EmployeeSchedules": [
+      {
+        "Name": "Frankie Hughes",
+        "StartTime": "1:30 PM",
+        "EndTime": "6:30 PM"
+      },
+      {
+        "Name": "Emerson Kirby",
+        "StartTime": "8:30 AM",
+        "EndTime": "3:30 PM"
+      },
+      {
+        "Name": "Shawn Gibson",
+        "StartTime": "9:00 AM",
+        "EndTime": "5:30 PM"
+      },
+      {
+        "Name": "Kai Grant",
+        "StartTime": "1:00 PM",
+        "EndTime": "5:30 PM"
+      }
+    ]
+  },
+  {
+    "Store": "296 Summit Outlets",
+    "EmployeeSchedules": [
+      {
+        "Name": "Harper Walsh",
+        "StartTime": "8:30 AM",
+        "EndTime": "4:30 PM"
+      },
+      {
+        "Name": "Hayden Dalton",
+        "StartTime": "9:00 AM",
+        "EndTime": "1:30 PM"
+      },
+      {
+        "Name": "Tatum Coleman",
+        "StartTime": "10:30 AM",
+        "EndTime": "3:00 PM"
+      },
+      {
+        "Name": "Lane Nolan",
+        "StartTime": "5:00 PM",
+        "EndTime": "9:30 PM"
+      }
+    ]
+  },
+  {
+    "Store": "303 Orchard Lane",
+    "EmployeeSchedules": [
+      {
+        "Name": "Casey Hughes",
+        "StartTime": "9:00 AM",
+        "EndTime": "5:30 PM"
+      },
+      {
+        "Name": "Drew Dalton",
+        "StartTime": "8:30 AM",
+        "EndTime": "5:00 PM"
+      },
+      {
+        "Name": "Morgan Zimmer",
+        "StartTime": "12:00 PM",
+        "EndTime": "6:30 PM"
+      },
+      {
+        "Name": "Remy Barrett",
+        "StartTime": "11:00 AM",
+        "EndTime": "5:00 PM"
+      }
+    ]
+  },
+  {
+    "Store": "310 Greenfield (Uptown)",
+    "EmployeeSchedules": [
+      {
+        "Name": "Oakley Irving",
+        "StartTime": "1:00 PM",
+        "EndTime": "6:30 PM"
+      }
+    ]
+  },
+  {
+    "Store": "317 Beacon Street",
+    "EmployeeSchedules": [
+      {
+        "Name": "Robin Nolan",
+        "StartTime": "9:00 AM",
+        "EndTime": "5:30 PM"
+      },
+      {
+        "Name": "Alex Ramsey",
+        "StartTime": "1:30 PM",
+        "EndTime": "6:30 PM"
+      },
+      {
+        "Name": "Shawn Ramsey",
+        "StartTime": "10:30 AM",
+        "EndTime": "5:30 PM"
+      },
+      {
+        "Name": "Drew Lawson",
+        "StartTime": "9:00 AM",
+        "EndTime": "5:30 PM"
+      },
+      {
+        "Name": "Blake Jensen",
+        "StartTime": "1:30 PM",
+        "EndTime": "6:30 PM"
+      }
+    ]
+  },
+  {
+    "Store": "324 Copper Canyon",
+    "EmployeeSchedules": [
+      {
+        "Name": "Taylor Turner",
+        "StartTime": "1:56 PM",
+        "EndTime": "6:26 PM"
+      },
+      {
+        "Name": "Jamie Fletcher",
+        "StartTime": "8:58 AM",
+        "EndTime": "5:26 PM"
+      },
+      {
+        "Name": "Shawn Anderson",
+        "StartTime": "8:29 AM",
+        "EndTime": "3:59 PM"
+      },
+      {
+        "Name": "Remy Zimmer",
+        "StartTime": "11:27 AM",
+        "EndTime": "3:29 PM"
+      }
+    ]
+  },
+  {
+    "Store": "331 Riverbend Place 12",
+    "EmployeeSchedules": [
+      {
+        "Name": "Casey Porter",
+        "StartTime": "12:30 PM",
+        "EndTime": "7:00 PM"
+      },
+      {
+        "Name": "Dakota Fletcher",
+        "StartTime": "1:00 PM",
+        "EndTime": "5:00 PM"
+      },
+      {
+        "Name": "Dakota Nolan",
+        "StartTime": "9:00 AM",
+        "EndTime": "1:30 PM"
+      }
+    ]
+  },
+  {
+    "Store": "338 Juniper Avenue",
+    "EmployeeSchedules": [
+      {
+        "Name": "Morgan Vaughn",
+        "StartTime": "10:00 AM",
+        "EndTime": "5:30 PM"
+      },
+      {
+        "Name": "Phoenix Underwood",
+        "StartTime": "12:00 PM",
+        "EndTime": "5:00 PM"
+      },
+      {
+        "Name": "Oakley Norris",
+        "StartTime": "5:00 PM",
+        "EndTime": "9:30 PM"
+      },
+      {
+        "Name": "Shawn Sullivan",
+        "StartTime": "9:30 AM",
+        "EndTime": "6:00 PM"
+      },
+      {
+        "Name": "Morgan Owens",
+        "StartTime": "2:30 PM",
+        "EndTime": "9:30 PM"
+      }
+    ]
+  },
+  {
+    "Store": "345 Marble Street",
+    "EmployeeSchedules": [
+      {
+        "Name": "Lane Kirby",
+        "StartTime": "12:00 PM",
+        "EndTime": "6:30 PM"
+      },
+      {
+        "Name": "Dakota Hughes",
+        "StartTime": "8:30 AM",
+        "EndTime": "5:00 PM"
+      },
+      {
+        "Name": "Cameron Dalton",
+        "StartTime": "9:00 AM",
+        "EndTime": "5:30 PM"
+      },
+      {
+        "Name": "Noel Gibson",
+        "StartTime": "10:30 AM",
+        "EndTime": "5:30 PM"
+      }
+    ]
+  },
+  {
+    "Store": "352 Linden Street",
+    "EmployeeSchedules": [
+      {
+        "Name": "Drew Irving",
+        "StartTime": "3:30 PM",
+        "EndTime": "9:30 PM"
+      },
+      {
+        "Name": "Morgan Whitaker",
+        "StartTime": "10:30 AM",
+        "EndTime": "5:00 PM"
+      },
+      {
+        "Name": "Jordan Mitchell",
+        "StartTime": "9:30 AM",
+        "EndTime": "4:30 PM"
+      },
+      {
+        "Name": "Peyton Gibson",
+        "StartTime": "10:00 AM",
+        "EndTime": "5:30 PM"
+      }
+    ]
+  },
+  {
+    "Store": "359 Park Avenue",
+    "EmployeeSchedules": [
+      {
+        "Name": "Finley Reed",
+        "StartTime": "1:00 PM",
+        "EndTime": "6:30 PM"
+      },
+      {
+        "Name": "Reese Turner",
+        "StartTime": "8:30 AM",
+        "EndTime": "5:00 PM"
+      },
+      {
+        "Name": "Alex Irving",
+        "StartTime": "10:30 AM",
+        "EndTime": "5:30 PM"
+      },
+      {
+        "Name": "Micah Brooks",
+        "StartTime": "9:00 AM",
+        "EndTime": "5:30 PM"
+      }
+    ]
+  },
+  {
+    "Store": "366 Prairie Premium Outlets",
+    "EmployeeSchedules": [
+      {
+        "Name": "Drew Coleman",
+        "StartTime": "1:00 PM",
+        "EndTime": "6:30 PM"
+      },
+      {
+        "Name": "Shawn Barrett",
+        "StartTime": "8:30 AM",
+        "EndTime": "5:00 PM"
+      },
+      {
+        "Name": "Reese Brooks",
+        "StartTime": "10:30 AM",
+        "EndTime": "5:30 PM"
+      },
+      {
+        "Name": "Oakley Anderson",
+        "StartTime": "1:00 PM",
+        "EndTime": "5:00 PM"
+      }
+    ]
+  },
+  {
+    "Store": "373 Hollow Creek",
+    "EmployeeSchedules": [
+      {
+        "Name": "Jamie Hughes",
+        "StartTime": "2:00 PM",
+        "EndTime": "6:30 PM"
+      },
+      {
+        "Name": "Micah Gibson",
+        "StartTime": "8:30 AM",
+        "EndTime": "3:30 PM"
+      },
+      {
+        "Name": "Harper Irving",
+        "StartTime": "9:00 AM",
+        "EndTime": "5:30 PM"
+      }
+    ]
+  },
+  {
+    "Store": "380 Westfield Bayshore",
+    "EmployeeSchedules": [
+      {
+        "Name": "Elliot Walsh",
+        "StartTime": "10:30 AM",
+        "EndTime": "5:30 PM"
+      },
+      {
+        "Name": "Jordan Whitaker",
+        "StartTime": "10:30 AM",
+        "EndTime": "6:30 PM"
+      },
+      {
+        "Name": "Drew Owens",
+        "StartTime": "8:30 AM",
+        "EndTime": "4:30 PM"
+      }
+    ]
+  },
+  {
+    "Store": "387 Thornbury",
+    "EmployeeSchedules": [
+      {
+        "Name": "Alex Zimmer",
+        "StartTime": "9:00 AM",
+        "EndTime": "5:30 PM"
+      },
+      {
+        "Name": "Taylor Coleman",
+        "StartTime": "9:00 AM",
+        "EndTime": "5:30 PM"
+      },
+      {
+        "Name": "Emerson Mitchell",
+        "StartTime": "1:00 PM",
+        "EndTime": "6:30 PM"
+      },
+      {
+        "Name": "Reese Norris",
+        "StartTime": "8:30 AM",
+        "EndTime": "5:00 PM"
+      }
+    ]
+  },
+  {
+    "Store": "394 Wintervale",
+    "EmployeeSchedules": [
+      {
+        "Name": "Taylor Grant",
+        "StartTime": "8:30 AM",
+        "EndTime": "2:30 PM"
+      },
+      {
+        "Name": "Sage Carter",
+        "StartTime": "9:30 AM",
+        "EndTime": "5:30 PM"
+      },
+      {
+        "Name": "Skyler Parsons",
+        "StartTime": "12:30 PM",
+        "EndTime": "5:00 PM"
+      },
+      {
+        "Name": "Morgan Mitchell",
+        "StartTime": "2:00 PM",
+        "EndTime": "6:30 PM"
+      },
+      {
+        "Name": "Riley Young",
+        "StartTime": "9:00 AM",
+        "EndTime": "5:30 PM"
+      },
+      {
+        "Name": "Robin Brooks",
+        "StartTime": "1:30 PM",
+        "EndTime": "5:30 PM"
+      },
+      {
+        "Name": "Skyler Carter",
+        "StartTime": "11:00 AM",
+        "EndTime": "3:30 PM"
+      }
+    ]
+  },
+  {
+    "Store": "401 Rosewood",
+    "EmployeeSchedules": [
+      {
+        "Name": "Parker Turner",
+        "StartTime": "8:30 AM",
+        "EndTime": "5:00 PM"
+      },
+      {
+        "Name": "Dakota Lambert",
+        "StartTime": "12:00 PM",
+        "EndTime": "6:30 PM"
+      },
+      {
+        "Name": "Finley Kirby",
+        "StartTime": "9:00 AM",
+        "EndTime": "5:30 PM"
+      },
+      {
+        "Name": "Drew Ellis",
+        "StartTime": "12:30 PM",
+        "EndTime": "6:30 PM"
+      }
+    ]
+  },
+  {
+    "Store": "408 Ironwood",
+    "EmployeeSchedules": [
+      {
+        "Name": "Noel Keller",
+        "StartTime": "1:30 PM",
+        "EndTime": "4:30 PM"
+      }
+    ]
+  },
+  {
+    "Store": "415 Glenmore",
+    "EmployeeSchedules": [
+      {
+        "Name": "Reese Keller",
+        "StartTime": "8:30 AM",
+        "EndTime": "4:00 PM"
+      },
+      {
+        "Name": "Quinn Quincy",
+        "StartTime": "1:30 PM",
+        "EndTime": "6:30 PM"
+      },
+      {
+        "Name": "Kai Anderson",
+        "StartTime": "11:30 AM",
+        "EndTime": "6:30 PM"
+      },
+      {
+        "Name": "Skyler Whitaker",
+        "StartTime": "10:30 AM",
+        "EndTime": "5:00 PM"
+      }
+    ]
+  }
+]

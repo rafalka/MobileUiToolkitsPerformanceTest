@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+print_usage() {
+    echo "Usage: $0 <dotnet-major-version>"
+    echo
+    echo "Updates global.json so the IDE and dotnet CLI use the selected .NET / MAUI version."
+    echo
+    echo "Examples:"
+    echo "  $0 10"
+    echo "  $0 11"
+    echo "  $0 12"
+}
+
+if [[ $# -ne 1 ]]; then
+    print_usage
+    exit 1
+fi
+
+case "$1" in
+    --help|-h)
+        print_usage
+        exit 0
+        ;;
+esac
+
+DOTNET_MAJOR="$1"
+
+if [[ ! "$DOTNET_MAJOR" =~ ^[0-9]+$ ]]; then
+    echo "Error: .NET major version must be a number (e.g. 10, 11)."
+    exit 1
+fi
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+GLOBAL_JSON_PATH="$SCRIPT_DIR/global.json"
+
+SDK_VERSION="$(
+    dotnet --list-sdks \
+        | awk -v major="$DOTNET_MAJOR" '$1 ~ ("^" major "\\.") {print $1}' \
+        | sort -V \
+        | tail -n 1
+)"
+
+if [[ -z "$SDK_VERSION" ]]; then
+    echo "Error: no installed .NET SDK found for major version $DOTNET_MAJOR."
+    echo "Installed SDKs:"
+    dotnet --list-sdks
+    exit 1
+fi
+
+ALLOW_PRERELEASE=false
+if [[ "$SDK_VERSION" == *-* ]]; then
+    ALLOW_PRERELEASE=true
+fi
+
+cat > "$GLOBAL_JSON_PATH" <<EOF
+{
+  "sdk": {
+    "version": "${DOTNET_MAJOR}.0.0",
+    "rollForward": "latestMinor",
+    "allowPrerelease": $ALLOW_PRERELEASE
+  }
+}
+EOF
+
+echo "Updated $GLOBAL_JSON_PATH"
+echo "  SDK band: ${DOTNET_MAJOR}.0.0 (rollForward: latestMinor, allowPrerelease: $ALLOW_PRERELEASE)"
+echo "  Highest installed SDK for .NET $DOTNET_MAJOR: $SDK_VERSION"
+
+RESOLVED_SDK=""
+if RESOLVED_SDK="$(cd "$SCRIPT_DIR" && dotnet --version 2>/dev/null)"; then
+    echo "  Active SDK from this folder: $RESOLVED_SDK"
+else
+    echo "  Active SDK from this folder: (could not resolve; restart IDE or open a new terminal)"
+fi
+echo "  MAUI target: Maui$DOTNET_MAJOR / net${DOTNET_MAJOR}.0-*"

@@ -1,0 +1,31 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <TargetFramework>net10.0-ios</TargetFramework>
+        <SupportedOSPlatformVersion>13.0</SupportedOSPlatformVersion>
+        <Nullable>enable</Nullable>
+    </PropertyGroup>
+    <PropertyGroup Condition=" '$(Configuration)' == 'Debug' ">
+      <CodesignKey>iPhone Developer</CodesignKey>
+    </PropertyGroup>
+
+    <!--
+      Profiling: pass -p:Profiling=true to enable .NET diagnostic ports for dotnet-trace / dsrouter.
+      iOS uses loopback (127.0.0.1); pair with dsrouter / device forwarding as needed.
+    -->
+    <PropertyGroup Condition="'$(Profiling)' == 'true'">
+        <EnableDiagnostics>true</EnableDiagnostics>
+        <DiagnosticPort>9000</DiagnosticPort>
+        <DiagnosticSuspend>false</DiagnosticSuspend>
+        <DiagnosticListenMode>listen</DiagnosticListenMode>
+        <DiagnosticAddress>127.0.0.1</DiagnosticAddress>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Avalonia.iOS" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\UiPerformanceTestAvalonia\UiPerformanceTestAvalonia.csproj" />
+    </ItemGroup>
+</Project>

@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <TargetFramework>net10.0-android</TargetFramework>
+        <SupportedOSPlatformVersion>24</SupportedOSPlatformVersion>
+        <Nullable>enable</Nullable>
+        <ApplicationId>com.CompanyName.UiPerformanceTestAvalonia</ApplicationId>
+        <ApplicationVersion>1</ApplicationVersion>
+        <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
+        <AndroidPackageFormat>apk</AndroidPackageFormat>
+        <AndroidEnableProfiledAot>false</AndroidEnableProfiledAot>
+    </PropertyGroup>
+
+    <!--
+      Profiling: pass -p:Profiling=true to enable .NET diagnostic ports for dotnet-trace / dsrouter.
+      Android emulator address 10.0.2.2 maps to the host loopback interface.
+    -->
+    <PropertyGroup Condition="'$(Profiling)' == 'true'">
+        <EnableDiagnostics>true</EnableDiagnostics>
+        <DiagnosticPort>9000</DiagnosticPort>
+        <DiagnosticSuspend>false</DiagnosticSuspend>
+        <DiagnosticListenMode>connect</DiagnosticListenMode>
+        <DiagnosticAddress>10.0.2.2</DiagnosticAddress>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <AndroidResource Include="Icon.png">
+            <Link>Resources\drawable\Icon.png</Link>
+        </AndroidResource>
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Avalonia.Android" />
+        <PackageReference Include="Xamarin.AndroidX.Core.SplashScreen" />
+        <!-- Override Avalonia.Android's AppCompat to align Core/Core.Ktx/Lifecycle with SplashScreen.
+             Pinned via Directory.Packages.props (1.7.1.4; 1.8.0 needs unpublished Fragment 1.9.0). -->
+        <PackageReference Include="Xamarin.AndroidX.AppCompat" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\UiPerformanceTestAvalonia\UiPerformanceTestAvalonia.csproj" />
+    </ItemGroup>
+</Project>

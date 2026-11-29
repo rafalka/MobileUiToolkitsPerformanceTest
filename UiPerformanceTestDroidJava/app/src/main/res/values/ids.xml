@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="mainContent" type="id" />
+    <item name="testButtonsLayout" type="id" />
+    <item name="contentContainer" type="id" />
+    <item name="outputText" type="id" />
+    <item name="closeButton" type="id" />
+</resources>
+
