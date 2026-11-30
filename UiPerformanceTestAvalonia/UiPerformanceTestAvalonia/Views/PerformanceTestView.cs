@@ -139,6 +139,10 @@ public abstract class PerformanceTestView : UserControl
         finally
         {
             var prePaintTime = stopwatch.ElapsedMilliseconds;
+            // Avalonia measures, arranges and records the new visuals in its Render-priority job, which runs
+            // after Normal-priority jobs: stopping the clock at Background priority (below Render) includes
+            // that work, as the other apps include their first layout/draw pass. Benchmark pages attach no UI.
+            var stopPriority = ReportUiRenderingSplit ? DispatcherPriority.Background : DispatcherPriority.Normal;
             await Dispatcher.UIThread.InvokeAsync(async () =>
             {
                 stopwatch.Stop();
@@ -151,7 +155,7 @@ public abstract class PerformanceTestView : UserControl
                 OutputLabel.Text = $"Test completed in {totalTime}ms";
                 if (test.FinalizeAction != null)
                     await test.FinalizeAction();
-            });
+            }, stopPriority);
         }
     }
 

@@ -1,14 +1,19 @@
 package com.example.uiperformancetestdroid.ui
 
+import android.os.Handler
+import android.os.Looper
 import android.view.Choreographer
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.unit.dp
 import com.example.uiperformancetestdroid.utils.Extensions
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.resume
 
 data class TestSpec(
@@ -21,6 +26,11 @@ data class TestSpec(
 
 private const val RUN_ALL_TITLE = "Run All"
 
+/** How long a UI test waits for its generated content to be drawn before giving up. */
+private const val FIRST_DRAW_TIMEOUT_MS = 10_000L
+
+private val mainHandler = Handler(Looper.getMainLooper())
+
 private suspend fun awaitNextFrame() {
     suspendCancellableCoroutine { continuation ->
         Choreographer.getInstance().postFrameCallback {
@@ -28,6 +38,65 @@ private suspend fun awaitNextFrame() {
                 continuation.resume(Unit)
             }
         }
+    }
+}
+
+/**
+ * Waits until the next frame has been fully processed (composition, measure, layout and draw):
+ * a message posted from a frame callback runs after that frame's traversal.
+ */
+private suspend fun awaitFrameCompleted() {
+    suspendCancellableCoroutine { continuation ->
+        Choreographer.getInstance().postFrameCallback {
+            mainHandler.post {
+                if (continuation.isActive) {
+                    continuation.resume(Unit)
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Reports the end of the first draw of generated test UI, so UI tests stop their clock at the same
+ * point as the Java/MAUI apps: after the frame that measures, lays out and draws the new content.
+ *
+ * Compose composes, measures and draws in a later Choreographer frame than the state change that
+ * requests it, so a plain frame callback can fire before any of that work has happened.
+ */
+internal object FirstDrawSignal {
+    private var pending: CompletableDeferred<Long>? = null
+
+    /** Signal armed for the test that is about to run, or `null`. Captured by [reportFirstDraw]. */
+    val current: CompletableDeferred<Long>? get() = pending
+
+    fun arm(): CompletableDeferred<Long> = CompletableDeferred<Long>().also { pending = it }
+
+    fun disarm() {
+        pending = null
+    }
+
+    /** Completes [signal] once the traversal that is drawing it has finished. */
+    fun onDrawn(signal: CompletableDeferred<Long>?) {
+        if (signal == null || signal !== pending) {
+            return
+        }
+        pending = null
+        // Runs right after this frame's traversal, like the Java app's Handler.post after addView.
+        mainHandler.post { signal.complete(System.currentTimeMillis()) }
+    }
+}
+
+/**
+ * Marks the root of generated test UI. Its first draw completes the [FirstDrawSignal] armed when the
+ * content was composed; content composed for an earlier run never completes a later run's signal.
+ */
+@Composable
+internal fun Modifier.reportFirstDraw(): Modifier {
+    val signal = remember { FirstDrawSignal.current }
+    return this.drawWithContent {
+        drawContent()
+        FirstDrawSignal.onDrawn(signal)
     }
 }
 
@@ -56,8 +125,15 @@ internal fun TestPageShell(
 
         // Drop previous generated UI, then GC, before timing the next run.
         clearPreviousTestUi()
+        if (reportUiRenderingSplit) {
+            // Compose removes the old content only when it next recomposes: let that happen now instead
+            // of inside the timed frame (other apps remove the old UI synchronously).
+            awaitFrameCompleted()
+            awaitFrameCompleted()
+        }
         collectGarbageBeforeTest()
 
+        val firstDraw = if (reportUiRenderingSplit) FirstDrawSignal.arm() else null
         val startTime = System.currentTimeMillis()
         try {
             test.testAction()
@@ -67,9 +143,18 @@ internal fun TestPageShell(
         }
         val prePaintTime = System.currentTimeMillis() - startTime
 
-        awaitNextFrame()
+        val endTime = if (firstDraw != null) {
+            withTimeoutOrNull(FIRST_DRAW_TIMEOUT_MS) { firstDraw.await() } ?: run {
+                FirstDrawSignal.disarm()
+                Extensions.logPerf("${Extensions.LINE_PREFIX}Generated UI was not drawn within ${FIRST_DRAW_TIMEOUT_MS / 1000}s")
+                System.currentTimeMillis()
+            }
+        } else {
+            awaitNextFrame()
+            System.currentTimeMillis()
+        }
 
-        val totalTime = System.currentTimeMillis() - startTime
+        val totalTime = endTime - startTime
         val (sum, count) = executionStats[test.title] ?: (0L to 0)
         val newSum = sum + totalTime
         val newCount = count + 1

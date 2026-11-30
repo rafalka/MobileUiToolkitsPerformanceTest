@@ -16,6 +16,10 @@ namespace UiPerformanceTestMaui.TestPages;
 public sealed class LocationGridTestSkiaUi : LocationGridTestBasePage
 {
     private static readonly SKColor WhiteFill = SKColors.White;
+    private static readonly TimeSpan FirstFrameTimeout = TimeSpan.FromSeconds(10);
+
+    /// <summary>Standalone SkiaUi root added by the running test, until its first frame is composited.</summary>
+    private SkUiView? _pendingRoot;
 
     protected override string PageTitle => "Location Grid (SkiaUi.Maui)";
 
@@ -38,32 +42,63 @@ public sealed class LocationGridTestSkiaUi : LocationGridTestBasePage
 
     private Task GenerateSingleScheduleGrid()
     {
-        CreateAndAddViewToPage(GenerateSingleGrid);
+        CreateAndAddViewToPage(() => TrackRoot(GenerateSingleGrid()));
         return Task.CompletedTask;
     }
 
     private Task GenerateSingleScheduleGridCore()
     {
-        CreateAndAddViewToPage(() => GenerateSingleGridCore(SkUiTextRendering.Default));
+        CreateAndAddViewToPage(() => TrackRoot(GenerateSingleGridCore(SkUiTextRendering.Default)));
         return Task.CompletedTask;
     }
 
     private Task GenerateSingleScheduleGridCoreShaped()
     {
-        CreateAndAddViewToPage(() => GenerateSingleGridCore(SkUiTextRendering.Shaped));
+        CreateAndAddViewToPage(() => TrackRoot(GenerateSingleGridCore(SkUiTextRendering.Shaped)));
         return Task.CompletedTask;
     }
 
     private Task GenerateSingleScheduleGridCoreSimple()
     {
-        CreateAndAddViewToPage(() => GenerateSingleGridCore(SkUiTextRendering.Simple));
+        CreateAndAddViewToPage(() => TrackRoot(GenerateSingleGridCore(SkUiTextRendering.Simple)));
         return Task.CompletedTask;
     }
 
     private Task GenerateSingleScheduleTableCore()
     {
-        CreateAndAddViewToPage(GenerateSingleTableCore);
+        CreateAndAddViewToPage(() => TrackRoot(GenerateSingleTableCore()));
         return Task.CompletedTask;
+    }
+
+    /// <inheritdoc />
+    /// <remarks>
+    /// SkiaUi lays out and records the drawn tree in a UI-thread frame pass that is queued once MAUI has sized the
+    /// surface, i.e. after the page's stop-the-clock dispatch, and composites it on the GL thread. Waiting for the
+    /// first composited frame includes that work, as <see cref="LocationGridTestDrawn"/> does for DrawnUi.
+    /// </remarks>
+    protected override async Task WaitForTestUiRenderedAsync()
+    {
+        var root = Interlocked.Exchange(ref _pendingRoot, null);
+        if (root is null)
+            return;
+
+        var waited = System.Diagnostics.Stopwatch.StartNew();
+        while (root.GetRenderStatistics().Frames == 0)
+        {
+            if (waited.Elapsed > FirstFrameTimeout)
+            {
+                Extensions.LogLine($"{Extensions.LinePrefix}First SkiaUi frame was not drawn within {FirstFrameTimeout.TotalSeconds:0}s");
+                return;
+            }
+
+            await Task.Delay(1);
+        }
+    }
+
+    private View TrackRoot(View view)
+    {
+        _pendingRoot = view as SkUiView;
+        return view;
     }
 
     private View GenerateSingleGrid()
@@ -399,13 +434,20 @@ public sealed class LocationGridTestSkiaUi : LocationGridTestBasePage
             .SetTextColor(Colors.Black)
             .SetTextRendering(textRendering);
 
+    /// <summary>
+    /// Shared file source for the avatar. SkiaUi caches decoded images by source key and applies a cache hit in the
+    /// same frame; a stream source has no key, so each of the ~450 avatars would decode the PNG again in the background
+    /// (Core avatars share one bitmap).
+    /// </summary>
+    private static readonly ImageSource AvatarSource = ImageSource.FromFile(MauiSkiaExtensions.NoPhotoFileName);
+
     private static SkUiImage CreateAvatarImage() =>
         new()
         {
             WidthRequest = 24,
             HeightRequest = 24,
             VerticalOptions = LayoutOptions.Center,
-            Source = MauiSkiaExtensions.NoPhotoImageSource,
+            Source = AvatarSource,
         };
 
     private static SkUiCoreImage CreateCoreAvatarImage()

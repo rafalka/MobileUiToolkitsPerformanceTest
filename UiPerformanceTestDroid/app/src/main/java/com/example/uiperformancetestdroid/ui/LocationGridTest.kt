@@ -41,6 +41,9 @@ fun LocationGridTestScreen(onClose: () -> Unit) {
     val context = LocalContext.current
     var schedule by remember { mutableStateOf<List<LocationsScheduleVm>?>(null) }
     var contentType by remember { mutableStateOf<ContentType?>(null) }
+    // Bumped by every test run: content keyed on it is rebuilt from scratch even when the new
+    // ContentType equals the previous one (null -> same value within one frame is no change to Compose).
+    var runId by remember { mutableIntStateOf(0) }
 
     // Load schedule data
     LaunchedEffect(Unit) {
@@ -54,6 +57,7 @@ fun LocationGridTestScreen(onClose: () -> Unit) {
                 description = "Generate Single Grid",
                 testAction = {
                     if (schedule != null) {
+                        runId++
                         contentType = ContentType.SingleGrid(schedule!!)
                     }
                 },
@@ -66,6 +70,7 @@ fun LocationGridTestScreen(onClose: () -> Unit) {
                 description = "Generate Grid layout",
                 testAction = {
                     if (schedule != null) {
+                        runId++
                         contentType = ContentType.GridLayout(schedule!!)
                     }
                 },
@@ -78,6 +83,7 @@ fun LocationGridTestScreen(onClose: () -> Unit) {
                 description = "Generate AbsoluteLayout",
                 testAction = {
                     if (schedule != null) {
+                        runId++
                         contentType = ContentType.AbsoluteLayout(schedule!!)
                     }
                 },
@@ -93,11 +99,13 @@ fun LocationGridTestScreen(onClose: () -> Unit) {
         onClose = onClose,
         clearPreviousTestUi = { contentType = null },
     ) {
-        when (val type = contentType) {
-            is ContentType.SingleGrid -> GenerateSingleGrid(type.schedule)
-            is ContentType.GridLayout -> GenerateGridLayout(type.schedule)
-            is ContentType.AbsoluteLayout -> GenerateAbsoluteLayout(type.schedule)
-            null -> {}
+        key(runId) {
+            when (val type = contentType) {
+                is ContentType.SingleGrid -> GenerateSingleGrid(type.schedule)
+                is ContentType.GridLayout -> GenerateGridLayout(type.schedule)
+                is ContentType.AbsoluteLayout -> GenerateAbsoluteLayout(type.schedule)
+                null -> {}
+            }
         }
     }
 }
@@ -200,7 +208,7 @@ fun GenerateSingleGrid(schedule: List<LocationsScheduleVm>) {
         }
     }
 
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier = Modifier.fillMaxSize().reportFirstDraw()) {
         val widths = ColumnWidths.of(maxWidth)
         Column(
             modifier = Modifier
@@ -217,7 +225,7 @@ fun GenerateSingleGrid(schedule: List<LocationsScheduleVm>) {
 
 @Composable
 fun GenerateGridLayout(schedule: List<LocationsScheduleVm>) {
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier = Modifier.fillMaxSize().reportFirstDraw()) {
         val widths = ColumnWidths.of(maxWidth)
         Column(
             modifier = Modifier
@@ -329,7 +337,7 @@ private fun TimeCell(time: String, modifier: Modifier) {
 
 @Composable
 fun GenerateAbsoluteLayout(schedule: List<LocationsScheduleVm>) {
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier = Modifier.fillMaxSize().reportFirstDraw()) {
         val widths = ColumnWidths.of(maxWidth)
         var totalHeight = Line
         schedule.forEach { if (it.EmployeeSchedules.isNotEmpty()) totalHeight += storeHeight(it.EmployeeSchedules.size) + Line }

@@ -83,6 +83,14 @@
         <DiagnosticListenMode>connect</DiagnosticListenMode>
     </PropertyGroup>
 
+    <!--
+      MAUI's visual tree diagnostics follow EnableDiagnostics (set by Profiling=true). They look up each new child's
+      index among its siblings, so building N children costs O(N²). Release builds are for measuring: keep them off.
+    -->
+    <ItemGroup Condition="'$(Configuration)' != 'Debug'">
+        <RuntimeHostConfigurationOption Include="Microsoft.Maui.RuntimeFeature.EnableMauiDiagnostics" Value="false" Trim="true" />
+    </ItemGroup>
+
     <ItemGroup>
         <!-- App icon foreground is versioned (appiconfg10.svg, appiconfg11.svg, …) so side-by-side
              installs of different UseMauiVersion builds are visually distinct on the home screen. -->

@@ -62,12 +62,13 @@ if [[ ! -f "$PROJECT_PATH" ]]; then
     exit 1
 fi
 
-SDK_VERSION="$(
-    dotnet --list-sdks \
-        | awk -v major="$MAUI_MAJOR" '$1 ~ ("^" major "\\.") {print $1}' \
-        | sort -V \
-        | tail -n 1
-)"
+# Highest released SDK of the major; a preview/rc only when none is installed. (`sort -V` alone ranks
+# 11.0.100-preview.7 above 11.0.100.)
+INSTALLED_SDKS="$(dotnet --list-sdks | awk -v major="$MAUI_MAJOR" '$1 ~ ("^" major "\\.") {print $1}')"
+SDK_VERSION="$(grep -v -- '-' <<< "$INSTALLED_SDKS" | sort -V | tail -n 1 || true)"
+if [[ -z "$SDK_VERSION" ]]; then
+    SDK_VERSION="$(sort -V <<< "$INSTALLED_SDKS" | tail -n 1)"
+fi
 
 if [[ -z "$SDK_VERSION" ]]; then
     echo "Error: no installed .NET SDK found for major version $MAUI_MAJOR."
