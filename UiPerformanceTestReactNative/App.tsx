@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   BackHandler,
+  Pressable,
   ScrollView,
   StatusBar,
   StyleSheet,
@@ -44,7 +45,7 @@ const pages: { id: PageId; buttonText: string; title: string }[] = [
   },
 ];
 
-/** Minimal stack of one: the main page, or one test page with a Close button / Android back. */
+/** Minimal stack of one: the main page, or one test page (app-bar back arrow / Android back). */
 function App() {
   const [page, setPage] = useState<PageId | null>(null);
 
@@ -79,6 +80,11 @@ function App() {
       <StatusBar barStyle="dark-content" />
       <SafeAreaView style={styles.root}>
         <View style={styles.appBar}>
+          {page !== null && (
+            <Pressable onPress={closePage} hitSlop={12} style={styles.back}>
+              <Text style={styles.appBarTitle}>←</Text>
+            </Pressable>
+          )}
           <Text style={styles.appBarTitle} numberOfLines={1}>
             {title}
           </Text>
@@ -95,11 +101,9 @@ function App() {
             ))}
           </ScrollView>
         )}
-        {page === 'grid' && <LocationGridTestPage onClose={closePage} />}
-        {page === 'language' && <LanguageBenchmarksPage onClose={closePage} />}
-        {page === 'framework' && (
-          <FrameworkBenchmarksPage onClose={closePage} />
-        )}
+        {page === 'grid' && <LocationGridTestPage />}
+        {page === 'language' && <LanguageBenchmarksPage />}
+        {page === 'framework' && <FrameworkBenchmarksPage />}
       </SafeAreaView>
     </SafeAreaProvider>
   );
@@ -107,7 +111,13 @@ function App() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#FFFBFE' },
-  appBar: { height: 64, justifyContent: 'center', paddingHorizontal: 16 },
+  appBar: {
+    height: 56,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+  },
+  back: { marginRight: 16 },
   appBarTitle: { fontSize: 22, color: '#1C1B1F' },
   mainList: { padding: 30 },
   mainButton: { marginBottom: 25 },

@@ -7,6 +7,7 @@ import React, {
 } from 'react';
 import {
   Image,
+  LayoutChangeEvent,
   ScrollView,
   StyleSheet,
   Text,
@@ -22,9 +23,9 @@ import {
 } from '../models/models';
 import { CommitSignal } from '../perfFrame';
 import {
-  CloseButton,
+  BUTTONS_ROW_HEIGHT,
   HorizontalTestLauncher,
-  OutputStrip,
+  SummaryBar,
   useTestRunner,
 } from './testRunner';
 
@@ -165,7 +166,7 @@ function SingleGrid({
 }
 
 /** Test page for creating location grid layouts based on schedule data. */
-export function LocationGridTestPage({ onClose }: { onClose: () => void }) {
+export function LocationGridTestPage() {
   const [pageContent, setPageContent] = useState<ReactElement | null>(null);
   const scheduleRef = useRef<LocationsScheduleVm[] | null>(null);
   const { width } = useWindowDimensions();
@@ -208,6 +209,18 @@ export function LocationGridTestPage({ onClose }: { onClose: () => void }) {
     }, 'GenerateSingleGrid');
   }, []);
 
+  const areaLogged = useRef(false);
+  const logTestAreaSize = useCallback((e: LayoutChangeEvent) => {
+    if (areaLogged.current) {
+      return;
+    }
+    areaLogged.current = true;
+    const { width: w, height: h } = e.nativeEvent.layout;
+    Extensions.logLine(
+      `${Extensions.linePrefix}Test area: ${w.toFixed(0)} x ${h.toFixed(0)} dp`,
+    );
+  }, []);
+
   const [tests] = useState<TestSpec[]>(() => [
     {
       title: 'Generate Single Grid',
@@ -234,17 +247,21 @@ export function LocationGridTestPage({ onClose }: { onClose: () => void }) {
           />
         ))}
       </ScrollView>
-      <ScrollView style={styles.page}>{pageContent}</ScrollView>
-      <OutputStrip text={runner.outputText} maxLines={5} />
-      <CloseButton onClose={onClose} />
+      {/* Same layout in every app: 88dp test buttons, the test area filling the rest of the page,
+          and a 48dp one-line summary at the bottom. */}
+      <View style={styles.testArea} onLayout={logTestAreaSize}>
+        <ScrollView>{pageContent}</ScrollView>
+      </View>
+      <SummaryBar text={runner.outputText} details={runner.details} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   page: { flex: 1 },
+  testArea: { flex: 1, width: '100%', overflow: 'hidden' },
   // Tall enough for a button plus its "last/avg" label underneath.
-  launchers: { height: 88, flexGrow: 0 },
+  launchers: { height: BUTTONS_ROW_HEIGHT, flexGrow: 0 },
   launchersContent: { paddingHorizontal: 16, paddingVertical: 8 },
   grid: {
     backgroundColor: LINE_COLOR,

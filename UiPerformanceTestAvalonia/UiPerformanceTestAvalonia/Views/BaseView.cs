@@ -10,7 +10,8 @@ namespace UiPerformanceTestAvalonia.Views;
 
 /// <summary>
 /// Host for UI performance scenarios: horizontal test buttons with last-run time below,
-/// a content area for generated views, and a short output strip.
+/// a test area for generated views filling the rest of the page, and a one-line summary with a
+/// Details button.
 /// </summary>
 public abstract class BaseView : PerformanceTestView
 {
@@ -22,14 +23,8 @@ public abstract class BaseView : PerformanceTestView
     /// <summary>Scroll host for generated UI content.</summary>
     protected ScrollViewer ContentContainer { get; private set; } = null!;
 
-    /// <summary>On-page status text.</summary>
-    protected TextBlock Output { get; private set; } = null!;
-
     /// <inheritdoc />
     protected override Panel TestButtonsHost => TestButtonsLayout;
-
-    /// <inheritdoc />
-    protected override TextBlock OutputLabel => Output;
 
     /// <inheritdoc />
     protected override void ClearPreviousTestUi() => PageContent = null;
@@ -52,15 +47,20 @@ public abstract class BaseView : PerformanceTestView
         GenerateTestButtons();
     }
 
+    /// <summary>Height of the test buttons row, the same in every app of the suite.</summary>
+    private const double ButtonsRowHeight = 88;
+
     private void BuildUI()
     {
+        // Same layout in every app: 88dp test buttons, the test area filling the rest of the page,
+        // and a 48dp one-line summary at the bottom.
         var mainGrid = new Grid
         {
             RowDefinitions = new RowDefinitions
             {
-                new RowDefinition { Height = GridLength.Auto },
-                new RowDefinition { Height = GridLength.Auto },
+                new RowDefinition { Height = new GridLength(ButtonsRowHeight) },
                 new RowDefinition { Height = GridLength.Star },
+                new RowDefinition { Height = new GridLength(SummaryRowHeight) },
             },
         };
 
@@ -80,26 +80,28 @@ public abstract class BaseView : PerformanceTestView
         Grid.SetRow(buttonsScroll, 0);
         mainGrid.Children.Add(buttonsScroll);
 
-        Output = new TextBlock
-        {
-            Text = "Ready",
-            Margin = new Thickness(8, 4),
-            FontSize = 12,
-            TextWrapping = TextWrapping.Wrap,
-        };
-        Grid.SetRow(Output, 1);
-        mainGrid.Children.Add(Output);
-
         ContentContainer = new ScrollViewer
         {
             Content = null,
-            // Full width, as the MAUI test page shows its content edge to edge.
-            Margin = new Thickness(0, 8),
+            ClipToBounds = true,
         };
-        Grid.SetRow(ContentContainer, 2);
+        Grid.SetRow(ContentContainer, 1);
         mainGrid.Children.Add(ContentContainer);
+        ContentContainer.SizeChanged += OnTestAreaSizeChanged;
 
-        Content = mainGrid;
+        var summary = CreateSummaryBar();
+        Grid.SetRow(summary, 2);
+        mainGrid.Children.Add(summary);
+
+        Content = WithDetailsOverlay(mainGrid);
+    }
+
+    private void OnTestAreaSizeChanged(object? sender, SizeChangedEventArgs e)
+    {
+        if (e.NewSize.Width <= 0 || e.NewSize.Height <= 0)
+            return;
+        ContentContainer.SizeChanged -= OnTestAreaSizeChanged;
+        LogTestAreaSize(e.NewSize.Width, e.NewSize.Height);
     }
 
     /// <inheritdoc />

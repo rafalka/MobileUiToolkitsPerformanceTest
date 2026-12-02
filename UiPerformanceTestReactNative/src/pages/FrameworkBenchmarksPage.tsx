@@ -70,6 +70,6 @@ const tests: TestSpec[] = [
   },
 ];
 
-export function FrameworkBenchmarksPage({ onClose }: { onClose: () => void }) {
-  return <BenchmarkPage tests={tests} onClose={onClose} />;
+export function FrameworkBenchmarksPage() {
+  return <BenchmarkPage tests={tests} />;
 }

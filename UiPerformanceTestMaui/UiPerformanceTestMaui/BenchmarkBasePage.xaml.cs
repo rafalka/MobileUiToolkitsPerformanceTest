@@ -2,7 +2,7 @@ namespace UiPerformanceTestMaui;
 
 /// <summary>
 /// Host page for non-UI (language / framework) benchmarks: vertical test buttons and a
-/// log strip, without a content area for rendered views.
+/// one-line summary with a Details button, without a content area for rendered views.
 /// </summary>
 public abstract partial class BenchmarkBasePage : PerformanceTestPage
 {
@@ -13,7 +13,7 @@ public abstract partial class BenchmarkBasePage : PerformanceTestPage
     protected override Label OutputLabel => Output;
 
     /// <inheritdoc />
-    protected override int MaxOutputLines => 16;
+    protected override Button DetailsButtonView => DetailsButton;
 
     /// <inheritdoc />
     protected override bool ReportUiRenderingSplit => false;

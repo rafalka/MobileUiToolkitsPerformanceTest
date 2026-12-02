@@ -9,21 +9,16 @@ namespace UiPerformanceTestAvalonia.Views;
 
 /// <summary>
 /// Host for non-UI (language / framework) benchmarks: vertical test buttons with last-run
-/// time beside each button, and a log strip — no content area for rendered views.
+/// time beside each button, and a one-line summary with a Details button — no content area
+/// for rendered views.
 /// </summary>
 public abstract class BenchmarkBaseView : PerformanceTestView
 {
     /// <summary>Vertical stack of benchmark launchers.</summary>
     protected StackPanel TestButtonsLayout { get; private set; } = null!;
 
-    /// <summary>On-page status / log strip.</summary>
-    protected TextBlock Output { get; private set; } = null!;
-
     /// <inheritdoc />
     protected override Panel TestButtonsHost => TestButtonsLayout;
-
-    /// <inheritdoc />
-    protected override TextBlock OutputLabel => Output;
 
     /// <inheritdoc />
     protected override bool ReportUiRenderingSplit => false;
@@ -39,7 +34,7 @@ public abstract class BenchmarkBaseView : PerformanceTestView
     {
         var mainGrid = new Grid
         {
-            Margin = new Thickness(12),
+            Margin = new Thickness(12, 12, 12, 0),
             RowDefinitions = new RowDefinitions
             {
                 new RowDefinition { Height = GridLength.Star },
@@ -62,17 +57,12 @@ public abstract class BenchmarkBaseView : PerformanceTestView
         Grid.SetRow(buttonsScroll, 0);
         mainGrid.Children.Add(buttonsScroll);
 
-        Output = new TextBlock
-        {
-            Text = "Ready",
-            FontSize = 12,
-            TextWrapping = TextWrapping.Wrap,
-            MaxLines = 16,
-        };
-        Grid.SetRow(Output, 1);
-        mainGrid.Children.Add(Output);
+        var summary = CreateSummaryBar();
+        summary.Margin = new Thickness(0);
+        Grid.SetRow(summary, 1);
+        mainGrid.Children.Add(summary);
 
-        Content = mainGrid;
+        Content = WithDetailsOverlay(mainGrid);
     }
 
     /// <inheritdoc />

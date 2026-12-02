@@ -20,7 +20,39 @@ object Extensions {
      */
     fun logPerf(message: String) {
         Log.d(PERFORMANCE_TAG, message)
+        synchronized(this) { capture?.append(message)?.append('\n') }
     }
+
+    /** Log text of the running test, shown by the page's "Details…" button; null when not capturing. */
+    private var capture: StringBuilder? = null
+
+    /** Starts copying log output into a fresh buffer (one test run). */
+    fun beginCapture() {
+        synchronized(this) { capture = StringBuilder() }
+    }
+
+    /** Stops copying log output and returns what was captured. */
+    fun endCapture(): String = synchronized(this) {
+        val text = capture?.toString().orEmpty()
+        capture = null
+        text
+    }
+
+    /** Log lines of a captured run without the decorative separators and prefixes. */
+    fun detailLines(captured: String): List<String> =
+        captured.split('\n')
+            .map { line ->
+                var text = line.trim()
+                if (text.isEmpty() || text.all { it == LINE_CHAR }) {
+                    ""
+                } else {
+                    if (text.startsWith(LINE_PREFIX)) {
+                        text = text.substring(LINE_PREFIX.length).trimStart()
+                    }
+                    text
+                }
+            }
+            .filter { it.isNotEmpty() }
 
     suspend fun loadAssetText(context: Context, fileName: String): String {
         return withContext(Dispatchers.IO) {

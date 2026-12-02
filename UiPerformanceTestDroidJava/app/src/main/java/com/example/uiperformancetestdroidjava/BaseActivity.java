@@ -19,15 +19,24 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Base activity for test pages: test buttons, optional content area, and output strip.
+ * Base activity for test pages: test buttons, an optional test area filling the rest of the page,
+ * and a one-line summary with a Details button.
  * UI pages use a horizontal button strip with last-execution time below each button.
  */
 public abstract class BaseActivity extends AppCompatActivity {
     public static final String PERFORMANCE_TAG = Extensions.PERFORMANCE_TAG;
 
+    /** Height of the test buttons row, the same in every app of the suite. */
+    protected static final int BUTTONS_ROW_HEIGHT_DP = 88;
+    /** Height of the one-line summary row, the same in every app of the suite. */
+    protected static final int SUMMARY_ROW_HEIGHT_DP = 48;
+
     protected LinearLayout testButtonsLayout;
     protected ScrollView contentContainer;
     protected TextView outputText;
+
+    /** Log text of the last test run, shown by the "Details…" button. */
+    private String lastDetails = "";
 
     protected final Map<String, TextView> lastExecutionLabels = new HashMap<>();
     private final Map<String, long[]> executionStats = new HashMap<>();
@@ -42,8 +51,8 @@ public abstract class BaseActivity extends AppCompatActivity {
         return true;
     }
 
-    protected int getMaxOutputLines() {
-        return 5;
+    protected int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
     }
 
     /**
@@ -89,19 +98,34 @@ public abstract class BaseActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         View root = createLayout();
         setContentView(root);
+
+        // Title bar like the other apps: page title and an Up (back) arrow.
+        setTitle(getPageTitle());
+        if (getSupportActionBar() != null) {
+            getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+        }
         Extensions.applySystemBarInsets(root);
 
         testButtonsLayout = findViewById(R.id.testButtonsLayout);
         contentContainer = findViewById(R.id.contentContainer);
         outputText = findViewById(R.id.outputText);
 
-        Button closeButton = findViewById(R.id.closeButton);
-        closeButton.setOnClickListener(v -> finish());
+        // No Close button (it took space from the test area): system back finishes the activity.
+        Button detailsButton = findViewById(R.id.detailsButton);
+        detailsButton.setOnClickListener(v -> showDetails());
 
         generateTestButtons();
     }
 
+    @Override
+    public boolean onSupportNavigateUp() {
+        finish();
+        return true;
+    }
+
     protected View createLayout() {
+        // Same layout in every app: 88dp test buttons, the test area filling the rest of the page,
+        // and a 48dp one-line summary at the bottom.
         LinearLayout mainLayout = new LinearLayout(this);
         mainLayout.setOrientation(LinearLayout.VERTICAL);
 
@@ -114,7 +138,7 @@ public abstract class BaseActivity extends AppCompatActivity {
         buttonsScroll.addView(buttonsLayout);
         mainLayout.addView(buttonsScroll, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT));
+                dp(BUTTONS_ROW_HEIGHT_DP)));
 
         ScrollView contentScroll = new ScrollView(this);
         contentScroll.setId(R.id.contentContainer);
@@ -122,27 +146,63 @@ public abstract class BaseActivity extends AppCompatActivity {
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 0,
                 1.0f));
+        contentScroll.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+            @Override
+            public void onLayoutChange(View v, int l, int t, int r, int b, int ol, int ot, int or, int ob) {
+                if (v.getWidth() <= 0 || v.getHeight() <= 0) {
+                    return;
+                }
+                v.removeOnLayoutChangeListener(this);
+                float density = getResources().getDisplayMetrics().density;
+                Extensions.logPerf(Extensions.LINE_PREFIX + "Test area: "
+                        + Math.round(v.getWidth() / density) + " x "
+                        + Math.round(v.getHeight() / density) + " dp");
+            }
+        });
         mainLayout.addView(contentScroll);
+
+        mainLayout.addView(createSummaryBar(8));
+
+        return mainLayout;
+    }
+
+    /**
+     * One-line summary of the current / last test, with a "Details…" button that shows every log
+     * line of the last test in a dialog.
+     */
+    protected View createSummaryBar(int horizontalPaddingDp) {
+        LinearLayout bar = new LinearLayout(this);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setPadding(dp(horizontalPaddingDp), 0, dp(horizontalPaddingDp), 0);
+        bar.setLayoutParams(new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                dp(SUMMARY_ROW_HEIGHT_DP)));
 
         TextView output = new TextView(this);
         output.setId(R.id.outputText);
-        output.setPadding(16, 8, 16, 8);
         output.setTextSize(12);
-        mainLayout.addView(output, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT));
+        output.setSingleLine(true);
+        output.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        bar.addView(output, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f));
 
-        Button closeBtn = new Button(this);
-        closeBtn.setId(R.id.closeButton);
-        closeBtn.setText("Close");
-        LinearLayout.LayoutParams closeParams = new LinearLayout.LayoutParams(
+        Button details = new Button(this, null, android.R.attr.borderlessButtonStyle);
+        details.setId(R.id.detailsButton);
+        details.setText("Details…");
+        details.setAllCaps(false);
+        bar.addView(details, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT);
-        closeParams.gravity = Gravity.CENTER;
-        closeBtn.setLayoutParams(closeParams);
-        mainLayout.addView(closeBtn);
+                LinearLayout.LayoutParams.WRAP_CONTENT));
+        return bar;
+    }
 
-        return mainLayout;
+    private void showDetails() {
+        String text = Extensions.detailText(lastDetails);
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle("Details")
+                .setMessage(text.isEmpty() ? "No test has run yet." : text)
+                .setPositiveButton("Close", null)
+                .show();
     }
 
     protected void generateTestButtons() {
@@ -171,6 +231,7 @@ public abstract class BaseActivity extends AppCompatActivity {
 
     protected void runTest(TestSpec test) {
         String output = "Starting test " + test.getTitle() + ": " + test.getDescription();
+        Extensions.beginCapture();
         Extensions.logPerf(Extensions.LONG_LINE + "\n" + Extensions.LINE_PREFIX + output);
         outputText.setText(output);
 
@@ -228,6 +289,7 @@ public abstract class BaseActivity extends AppCompatActivity {
                 if (test.getFinalizeAction() != null) {
                     test.getFinalizeAction().run();
                 }
+                lastDetails = Extensions.endCapture();
             });
         }
     }

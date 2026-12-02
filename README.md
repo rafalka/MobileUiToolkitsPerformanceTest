@@ -15,6 +15,21 @@ The React Native app ([`UiPerformanceTestReactNative`](UiPerformanceTestReactNat
 > than toolkit Y" in general — treat the numbers as a data point for this workload, not as a ranking of the frameworks.
 > The language and framework microbenchmarks have the same limits: they time small synthetic loops, not real apps.
 
+## Test page layout
+
+Every app lays out its UI test page the same way, so the generated UI is built and drawn in a similar area on any
+device: a **56dp** title bar (Avalonia: a 56dp back-button row), a **88dp** row of test buttons, the **test area**
+filling the rest of the page (full width, clipped, with a vertical scroll view inside), and a **48dp one-line
+summary** ("Test completed in …") with a **Details…** button at the bottom. The area is not pinned to a size, so it
+differs between apps only by how each toolkit handles system bars and rounding.
+
+Details… opens a popup (Avalonia: an overlay panel) with every log line of the last test — the sub-measurements that
+used to be printed under the test area. Pages have no Close button; use the title-bar back arrow or the system back
+button. Language / framework pages use the same one-line summary and Details… button.
+
+Each UI page logs its test area once when it is laid out (`Test area: <width> x <height> dp`), so the sizes can be
+compared across apps.
+
 All apps share the same performance log event format so results can be collected from Android logcat and parsed with a single tool:
 
 - `Starting application: <app name>`
@@ -104,6 +119,10 @@ python3 parse-perf-logcat.py perf.log -o binaries/Results-summary.xlsx --summary
 ## Results
 
 See the scope note at the top: these numbers cover one UI scenario and a set of microbenchmarks on one device.
+
+The UI results below were measured before the shared [test page layout](#test-page-layout) was introduced; test
+areas then differed between apps, and on some pages the log strip under the area grew while a test ran, so a re-run
+may shift them somewhat.
 
 All tests were executed on a Samsung Galaxy S9 (Octa-core Exynos 9810, 4GB RAM, 5.8-inch Quad HD+ Super AMOLED, 1440×2960, ~570 ppi).
 

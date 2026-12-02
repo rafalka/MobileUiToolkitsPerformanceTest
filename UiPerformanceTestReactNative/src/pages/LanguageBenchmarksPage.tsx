@@ -103,6 +103,6 @@ const tests: TestSpec[] = [
   },
 ];
 
-export function LanguageBenchmarksPage({ onClose }: { onClose: () => void }) {
-  return <BenchmarkPage tests={tests} onClose={onClose} />;
+export function LanguageBenchmarksPage() {
+  return <BenchmarkPage tests={tests} />;
 }

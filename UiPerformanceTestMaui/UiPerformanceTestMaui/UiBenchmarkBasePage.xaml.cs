@@ -1,8 +1,8 @@
 namespace UiPerformanceTestMaui;
 
 /// <summary>
-/// Host page for UI performance scenarios: horizontal test buttons, a content area for
-/// generated views, and a short output strip.
+/// Host page for UI performance scenarios: horizontal test buttons, a fixed-size test area for
+/// generated views, and a one-line summary with a Details button.
 /// </summary>
 [ContentProperty(nameof(PageContent))]
 public abstract partial class UiBenchmarkBasePage : PerformanceTestPage
@@ -31,6 +31,9 @@ public abstract partial class UiBenchmarkBasePage : PerformanceTestPage
 
     /// <inheritdoc />
     protected override Label OutputLabel => Output;
+
+    /// <inheritdoc />
+    protected override Button DetailsButtonView => DetailsButton;
 
     /// <summary>
     /// Stacks the start button above the last-execution-time label (horizontal button strip).
@@ -67,6 +70,20 @@ public abstract partial class UiBenchmarkBasePage : PerformanceTestPage
     {
         InitializeComponent();
         GenerateTestButtons();
+        ContentContainer.SizeChanged += OnTestAreaSizeChanged;
+    }
+
+    private Size _loggedTestAreaSize;
+
+    // MAUI lays the page out more than once while it is pushed (the first pass can come before the
+    // navigation bar is in place), so log every distinct size; the last one is the size tests run in.
+    private void OnTestAreaSizeChanged(object? sender, EventArgs e)
+    {
+        var size = new Size(ContentContainer.Width, ContentContainer.Height);
+        if (size.Width <= 0 || size.Height <= 0 || size == _loggedTestAreaSize)
+            return;
+        _loggedTestAreaSize = size;
+        LogTestAreaSize(size.Width, size.Height);
     }
 
     /// <summary>

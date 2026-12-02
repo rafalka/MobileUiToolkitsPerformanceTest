@@ -15,7 +15,21 @@ mixin PerformanceTestRunner<T extends StatefulWidget> on State<T> {
 
   bool get reportUiRenderingSplit => true;
 
-  int get maxOutputLines => 5;
+  /// Height of the one-line summary row, the same in every app of the suite.
+  static const double summaryRowHeight = 48;
+
+  /// Log text of the last test run, shown by the "Details…" button.
+  String _lastDetails = '';
+
+  bool _testAreaSizeLogged = false;
+
+  /// Logs the size of the test area once, so the suite can check it is the same in every app.
+  void logTestAreaSize(double width, double height) {
+    if (_testAreaSizeLogged) return;
+    _testAreaSizeLogged = true;
+    Extensions.logLine(
+        '${Extensions.linePrefix}Test area: ${width.toStringAsFixed(0)} x ${height.toStringAsFixed(0)} dp');
+  }
 
   /// Clears any previous test UI. UI benchmark pages override this to null out [pageContent];
   /// language/framework pages leave it as a no-op.
@@ -74,6 +88,7 @@ mixin PerformanceTestRunner<T extends StatefulWidget> on State<T> {
 
   Future<void> runTest(TestSpec test) async {
     final output = 'Starting test ${test.title}: ${test.description}';
+    Extensions.beginCapture();
     Extensions.logLine('${Extensions.longLine}\n${Extensions.linePrefix}$output');
     setState(() {
       outputText = output;
@@ -115,32 +130,55 @@ mixin PerformanceTestRunner<T extends StatefulWidget> on State<T> {
       if (test.finalizeAction != null) {
         await test.finalizeAction!();
       }
+      _lastDetails = Extensions.endCapture();
     }
   }
 
-  Widget buildOutputStrip() {
-    // No Container.alignment: with it the strip grows to its max height even for one line of output.
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      constraints: BoxConstraints(
-        maxHeight: 16.0 * 18 + 32,
-      ),
-      child: Text(
-        outputText,
-        maxLines: maxOutputLines,
-        overflow: TextOverflow.ellipsis,
-        style: const TextStyle(fontSize: 12),
+  /// One-line summary of the current / last test, with a "Details…" button that shows every log
+  /// line of the last test in a dialog.
+  Widget buildSummaryBar() {
+    return SizedBox(
+      height: summaryRowHeight,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                outputText,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 12),
+              ),
+            ),
+            const SizedBox(width: 8),
+            TextButton(
+              onPressed: showDetails,
+              child: const Text('Details…'),
+            ),
+          ],
+        ),
       ),
     );
   }
 
-  Widget buildCloseButton() {
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: ElevatedButton(
-        onPressed: () => Navigator.of(context).pop(),
-        child: const Text('Close'),
+  void showDetails() {
+    final lines = Extensions.detailLines(_lastDetails);
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Details'),
+        scrollable: true,
+        content: Text(
+          lines.isEmpty ? 'No test has run yet.' : lines.join('\n'),
+          style: const TextStyle(fontSize: 12),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Close'),
+          ),
+        ],
       ),
     );
   }

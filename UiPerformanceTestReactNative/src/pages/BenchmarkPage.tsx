@@ -3,25 +3,18 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { TestSpec } from '../models/models';
 import {
-  CloseButton,
-  OutputStrip,
   RUN_ALL_TITLE,
+  SummaryBar,
   useTestRunner,
   VerticalTestLauncher,
 } from './testRunner';
 
 /**
- * Host page for non-UI (language / framework) benchmarks: vertical test buttons and a log strip,
- * without a content area for rendered views. The first test may be "Run All", which runs every
+ * Host page for non-UI (language / framework) benchmarks: vertical test buttons and a one-line
+ * summary with a Details button, without a content area for rendered views. The first test may be "Run All", which runs every
  * other test in sequence.
  */
-export function BenchmarkPage({
-  tests,
-  onClose,
-}: {
-  tests: TestSpec[];
-  onClose: () => void;
-}) {
+export function BenchmarkPage({ tests }: { tests: TestSpec[] }) {
   const runner = useTestRunner({ uiTest: false });
 
   const allTests = tests.map(test =>
@@ -43,8 +36,7 @@ export function BenchmarkPage({
           />
         ))}
       </ScrollView>
-      <OutputStrip text={runner.outputText} maxLines={16} />
-      <CloseButton onClose={onClose} />
+      <SummaryBar text={runner.outputText} details={runner.details} />
     </View>
   );
 }

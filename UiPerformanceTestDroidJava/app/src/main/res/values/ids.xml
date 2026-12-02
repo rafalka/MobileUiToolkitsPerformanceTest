@@ -4,6 +4,6 @@
     <item name="testButtonsLayout" type="id" />
     <item name="contentContainer" type="id" />
     <item name="outputText" type="id" />
-    <item name="closeButton" type="id" />
+    <item name="detailsButton" type="id" />
 </resources>
 

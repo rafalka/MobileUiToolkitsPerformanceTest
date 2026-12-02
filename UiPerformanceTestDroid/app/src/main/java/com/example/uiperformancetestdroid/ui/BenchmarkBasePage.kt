@@ -20,7 +20,6 @@ fun BenchmarkBasePage(
         tests = tests,
         onClose = onClose,
         reportUiRenderingSplit = false,
-        maxOutputLines = 16,
         buttonsContent = { lastExecutionTimes, isRunning, onTestClick ->
             Column(
                 modifier = Modifier

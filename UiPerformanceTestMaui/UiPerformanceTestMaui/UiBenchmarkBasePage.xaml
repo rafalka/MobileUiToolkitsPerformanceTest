@@ -5,7 +5,9 @@
                            xmlns:local="clr-namespace:UiPerformanceTestMaui"
                            x:Class="UiPerformanceTestMaui.UiBenchmarkBasePage">
     <ContentPage.Content>
-        <Grid RowDefinitions="Auto,*,Auto"
+        <!-- Same layout in every app of the suite: 88dp test buttons, the test area filling the rest of
+             the page, and a 48dp one-line summary at the bottom. -->
+        <Grid RowDefinitions="88,*,48"
               ColumnDefinitions="*">
             <ScrollView Grid.Row="0"
                         Orientation="Horizontal">
@@ -17,14 +19,24 @@
             </ScrollView>
             <ContentView
                 Grid.Row="1"
+                IsClippedToBounds="True"
                 x:Name="ContentContainer" />
-            <Label
-                Grid.Row="2"
-                VerticalOptions="End"
-                VerticalTextAlignment="End"
-                LineBreakMode="WordWrap"
-                MaxLines="10"
-                x:Name="Output" />
+            <Grid Grid.Row="2"
+                  ColumnDefinitions="*,Auto"
+                  ColumnSpacing="8"
+                  Padding="8,0">
+                <Label
+                    Grid.Column="0"
+                    VerticalTextAlignment="Center"
+                    LineBreakMode="TailTruncation"
+                    MaxLines="1"
+                    x:Name="Output" />
+                <Button
+                    Grid.Column="1"
+                    VerticalOptions="Center"
+                    Text="Details…"
+                    x:Name="DetailsButton" />
+            </Grid>
         </Grid>
     </ContentPage.Content>
 </local:PerformanceTestPage>

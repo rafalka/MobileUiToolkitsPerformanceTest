@@ -1,11 +1,23 @@
 import React, { useCallback, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 
 import { Extensions } from '../extensions';
 import { TestSpec } from '../models/models';
 import { awaitFrameDrawn, collectGarbage, CommitSignal } from '../perfFrame';
 
 export const RUN_ALL_TITLE = 'Run All';
+
+/** Height of the test buttons row, the same in every app of the suite. */
+export const BUTTONS_ROW_HEIGHT = 88;
+/** Height of the one-line summary row, the same in every app of the suite. */
+export const SUMMARY_ROW_HEIGHT = 48;
 
 type RunnerOptions = {
   /** UI pages wait for the generated content to be committed and drawn, and log the split. */
@@ -20,6 +32,7 @@ type RunnerOptions = {
  */
 export function useTestRunner(options: RunnerOptions) {
   const [outputText, setOutputText] = useState('');
+  const [details, setDetails] = useState('');
   const [lastExecutionTimes, setLastExecutionTimes] = useState<
     Record<string, string>
   >({});
@@ -74,6 +87,7 @@ export function useTestRunner(options: RunnerOptions) {
     async (test: TestSpec) => {
       const { uiTest } = optionsRef.current;
       const output = `Starting test ${test.title}: ${test.description}`;
+      Extensions.beginCapture();
       Extensions.logLine(
         `${Extensions.longLine}\n${Extensions.linePrefix}${output}`,
       );
@@ -126,6 +140,7 @@ export function useTestRunner(options: RunnerOptions) {
 
         await test.finalizeAction?.();
       } finally {
+        setDetails(Extensions.endCapture());
         setIsRunning(false);
       }
     },
@@ -134,6 +149,7 @@ export function useTestRunner(options: RunnerOptions) {
 
   return {
     outputText,
+    details,
     lastExecutionTimes,
     isRunning,
     runTest,
@@ -141,18 +157,43 @@ export function useTestRunner(options: RunnerOptions) {
   };
 }
 
-export function OutputStrip({
+/**
+ * One-line summary of the current / last test, with a "Details…" button that shows every log line
+ * of the last test in a popup.
+ */
+export function SummaryBar({
   text,
-  maxLines,
+  details,
 }: {
   text: string;
-  maxLines: number;
+  details: string;
 }) {
+  const [visible, setVisible] = useState(false);
+  const lines = visible ? Extensions.detailLines(details) : [];
   return (
-    <View style={styles.outputStrip}>
-      <Text style={styles.outputText} numberOfLines={maxLines}>
+    <View style={styles.summaryBar}>
+      <Text style={styles.summaryText} numberOfLines={1}>
         {text}
       </Text>
+      <AppButton title="Details…" onPress={() => setVisible(true)} />
+      <Modal
+        visible={visible}
+        transparent
+        animationType="none"
+        onRequestClose={() => setVisible(false)}
+      >
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>Details</Text>
+            <ScrollView style={styles.modalBody}>
+              <Text style={styles.outputText}>
+                {lines.length > 0 ? lines.join('\n') : 'No test has run yet.'}
+              </Text>
+            </ScrollView>
+            <AppButton title="Close" onPress={() => setVisible(false)} />
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -181,14 +222,6 @@ export function AppButton({
     >
       <Text style={styles.buttonText}>{title}</Text>
     </Pressable>
-  );
-}
-
-export function CloseButton({ onClose }: { onClose: () => void }) {
-  return (
-    <View style={styles.closeContainer}>
-      <AppButton title="Close" onPress={onClose} />
-    </View>
   );
 }
 
@@ -250,9 +283,28 @@ export const styles = StyleSheet.create({
   buttonPressed: { backgroundColor: '#D1C4E9' },
   buttonDisabled: { opacity: 0.5 },
   buttonText: { color: '#4A148C', fontSize: 14, fontWeight: '500' },
-  outputStrip: { width: '100%', padding: 16, maxHeight: 16 * 18 + 32 },
   outputText: { fontSize: 12, color: '#000000' },
-  closeContainer: { padding: 16 },
+  summaryBar: {
+    height: SUMMARY_ROW_HEIGHT,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 8,
+  },
+  summaryText: { flex: 1, fontSize: 12, color: '#000000', marginRight: 8 },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.4)',
+    justifyContent: 'center',
+    padding: 24,
+  },
+  modalCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    padding: 16,
+    maxHeight: '90%',
+  },
+  modalTitle: { fontSize: 18, color: '#000000', marginBottom: 8 },
+  modalBody: { marginBottom: 12 },
   horizontalLauncher: { marginRight: 16, alignItems: 'center' },
   verticalLauncher: {
     flexDirection: 'row',

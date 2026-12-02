@@ -26,6 +26,13 @@ Requires Node.js >= 22.11 and a JDK 17/21 (auto-selected like the other Android 
 
 For development: `npm start` and `npm run android`.
 
+## Page layout
+
+The grid page uses the suite's shared layout (see the main README): 56dp app bar, 88dp test buttons, the test area
+filling the rest of the page, and a 48dp summary row with a **Details…** button that opens every log line of the last
+test in a modal. Use the
+app-bar back arrow or the Android back button to return to the main page.
+
 ## How the grid test is timed
 
 The clock starts in the test button handler (after the previous grid was removed and that removal drawn) and stops
