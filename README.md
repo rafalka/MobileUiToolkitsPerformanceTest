@@ -120,11 +120,14 @@ python3 parse-perf-logcat.py perf.log -o binaries/Results-summary.xlsx --summary
 
 See the scope note at the top: these numbers cover one UI scenario and a set of microbenchmarks on one device.
 
-The UI results below were measured before the shared [test page layout](#test-page-layout) was introduced; test
-areas then differed between apps, and on some pages the log strip under the area grew while a test ran, so a re-run
-may shift them somewhat.
+The Single Grid results below were re-measured on 2026-12-02 with the shared [test page layout](#test-page-layout)
+(every app reported a 360 × 476 dp test area) and the display at its native resolution. The earlier UI tables further
+down predate both.
 
 All tests were executed on a Samsung Galaxy S9 (Octa-core Exynos 9810, 4GB RAM, 5.8-inch Quad HD+ Super AMOLED, 1440×2960, ~570 ppi).
+The display ships set to 1080×2220; the Single Grid table uses the native 1440×2960 at 640 dpi (360 dp wide in both
+modes, so layouts are the same but 1.78× more pixels are drawn). The language and framework microbenchmarks do not
+draw and were not re-run.
 
 Average time is the mean of timed attempts after the first attempt (first attempt is ignored as a warm-up).
 
@@ -164,11 +167,13 @@ React Native columns were measured on 2026-12-02 (11 runs of each Run All, first
 | Load LocationSchedules.json asset | 1 | 5 | 0 | 8 | 16 | 16 | 51 |
 | Deserialize LocationSchedules.json | 2 | 2 | 0 | 4 | 3 | 2 | 0 |
 
-### Single Grid comparison (2026-11-29)
+### Single Grid comparison (2026-12-02, native resolution)
 
 "Generate Single Grid" — the whole `LocationSchedules.json` schedule as one table (2*,2*,1*,1* columns, 40px rows,
 1px LightGray lines, OpenSans, avatar), built from scratch and attached to the page. Samsung Galaxy S9, Android 10,
-Release APKs; 11 runs per test, the first is a warm-up and is excluded from average/median.
+display at 1440×2960 / 640 dpi, Release APKs; each page opened in a freshly started app, 11 runs per test, the first is
+a warm-up and is excluded from average/median. Driven by [`run-single-grid.py`](run-single-grid.py) (uiautomator taps;
+Avalonia, which ignores injected taps, with Tab / Enter).
 
 Versions used to build the measured APKs:
 
@@ -182,9 +187,8 @@ Versions used to build the measured APKs:
 | React Native | React Native 0.88.1 (New Architecture / Fabric), React 19.3.0, @dr.pogodin/react-native-fs 2.41.0 | AGP 9.2.1, Kotlin 2.2.0, targetSdk 36, Hermes (hermes-v260318099.0.5, bytecode precompiled) |
 | MAUI 11 | Microsoft.Maui.Controls 11.0.10; DrawnUi.Maui 1.10.8.16; SkiaUi.Maui 1.18.0; SkiaSharp 4.157.0 | .NET SDK 11.0.100 (maui-android workload 11.0.0, .NET for Android 37.2.31) ³, .NET 11.0.0 runtime, CoreCLR |
 
-³ All MAUI 11 rows come from an APK rebuilt with the GA SDK and re-run in one app session per round (two rounds × 10
-timed runs, pooled). An earlier build had picked `11.0.100-preview.7` (`build-android-apk.sh` used `sort -V`, which ranks
-a preview above the GA release; it now prefers released SDKs); its results were within run-to-run noise of these.
+³ Built with the GA SDK. An earlier build had picked `11.0.100-preview.7` (`build-android-apk.sh` used `sort -V`, which
+ranks a preview above the GA release; it now prefers released SDKs); its results were within run-to-run noise.
 
 The clock starts when the test button handler begins and stops once the UI thread has built, measured, laid out and
 drawn (recorded) the new content — after the first frame's traversal on Android Views / MAUI Controls / Java,
@@ -197,40 +201,48 @@ GPU canvas has composited; their times therefore also include rasterization.
 
 | Framework | Implementation | Average (ms) | Median (ms) | First attempt (ms) |
 | --- | --- | ---: | ---: | ---: |
-| Android native (Java) | Views: custom `TableGridView` with `TextView`/`ImageView` cells | 121 | 120 | 163 |
-| Android native (Compose) | `Column`/`Row`/`Box` + `BasicText` | 170 | 164 | 245 |
-| Flutter 3.47 | `Column`/`Row`/`Container` + `Text` | 123 | 112 | 200 |
-| Avalonia 12.1 | `Grid` + `TextBlock`/`Image` | 230 | 222 | 306 |
-| React Native 0.88 | `View` + `Text`/`Image` ⁵ | 600 | 583 | 1052 |
-| MAUI 10 (10.0.130) | MAUI Controls `Grid` | 1612 ¹ | 1618 ¹ | 1476 |
-| MAUI 11 (11.0.10) | MAUI Controls `Grid` | 745 ³ | 758 ³ | 1405 |
-| MAUI 10 + DrawnUi 1.10.8.16 | `SkiaLayout` grid | 530 | 544 | 1216 |
-| MAUI 11 + DrawnUi 1.10.8.16 | `SkiaLayout` grid | 356 ³ | 330 ³ | 1569 |
-| MAUI 10 + SkiaUi.Maui 1.18.0 | `SkUiGrid` (MAUI-compatible layer) | 348 ² | 342 ² | 966 |
-| MAUI 11 + SkiaUi.Maui 1.18.0 | `SkUiGrid` (MAUI-compatible layer) | 196 ² ³ | 174 ² ³ | 807 |
-| MAUI 10 + SkiaUi.Maui 1.18.0 | `SkUiCoreGrid` (Core) | 110 ² | 108 ² | 166 |
-| MAUI 11 + SkiaUi.Maui 1.18.0 | `SkUiCoreGrid` (Core) | 86 ² ³ | 86 ² ³ | 161 |
-| MAUI 10 + SkiaUi.Maui 1.18.0 | `SkUiCoreGrid` (Core, Simple text) | 102 ² | 101 ² | 137 |
-| MAUI 11 + SkiaUi.Maui 1.18.0 | `SkUiCoreGrid` (Core, Simple text) | 79 ² ³ | 77 ² ³ | 80 |
-| MAUI 10 + SkiaUi.Maui 1.18.0 | `SkUiCoreTable` (Core) | 121 ² | 119 ² | 150 |
-| MAUI 11 + SkiaUi.Maui 1.18.0 | `SkUiCoreTable` (Core) | 92 ² ³ | 88 ² ³ | 157 |
-| MAUI 10 + SkiaSharp 4.157 | one `SKCanvasView` drawing the table | 113 | 113 | 248 |
-| MAUI 11 + SkiaSharp 4.157 | one `SKCanvasView` drawing the table | 108 ³ | 108 ³ | 157 |
+| Android native (Java) | Views: custom `TableGridView` with `TextView`/`ImageView` cells | 127 | 127 | 153 |
+| Android native (Compose) | `Column`/`Row`/`Box` + `BasicText` | 176 | 178 | 235 |
+| Flutter 3.47 | `Column`/`Row`/`Container` + `Text` | 106 | 107 | 188 |
+| Avalonia 12.1 | `Grid` + `TextBlock`/`Image` | 222 | 222 | 296 |
+| React Native 0.88 | `View` + `Text`/`Image` ⁵ | 597 | 594 | 1181 |
+| MAUI 10 (10.0.130) | MAUI Controls `Grid` ¹ | 922 | 920 | 835 |
+| MAUI 11 (11.0.10) | MAUI Controls `Grid` ¹ | 485 | 477 | 1000 |
+| MAUI 10 + DrawnUi 1.10.8.16 | `SkiaLayout` grid | 497 | 494 | 1317 |
+| MAUI 11 + DrawnUi 1.10.8.16 | `SkiaLayout` grid ⁶ | 414 | 432 | 1758 |
+| MAUI 10 + SkiaUi.Maui 1.18.0 | `SkUiGrid` (MAUI-compatible layer) ² | 334 | 328 | 824 |
+| MAUI 11 + SkiaUi.Maui 1.18.0 | `SkUiGrid` (MAUI-compatible layer) ² | 189 | 176 | 1117 |
+| MAUI 10 + SkiaUi.Maui 1.18.0 | `SkUiCoreGrid` (Core) | 90 | 89 | 154 |
+| MAUI 11 + SkiaUi.Maui 1.18.0 | `SkUiCoreGrid` (Core) | 61 | 60 | 154 |
+| MAUI 10 + SkiaUi.Maui 1.18.0 | `SkUiCoreGrid` (Core, Shaped text) | 95 | 94 | 105 |
+| MAUI 11 + SkiaUi.Maui 1.18.0 | `SkUiCoreGrid` (Core, Shaped text) | 49 | 47 | 72 |
+| MAUI 10 + SkiaUi.Maui 1.18.0 | `SkUiCoreGrid` (Core, Simple text) | 85 | 85 | 115 |
+| MAUI 11 + SkiaUi.Maui 1.18.0 | `SkUiCoreGrid` (Core, Simple text) | 56 | 52 | 57 |
+| MAUI 10 + SkiaUi.Maui 1.18.0 | `SkUiCoreTable` (Core) | 102 | 102 | 142 |
+| MAUI 11 + SkiaUi.Maui 1.18.0 | `SkUiCoreTable` (Core) | 60 | 60 | 110 |
+| MAUI 10 + SkiaSharp 4.157 | one `SKCanvasView` drawing the table ⁷ | 198 | 196 | 400 |
+| MAUI 11 + SkiaSharp 4.157 | one `SKCanvasView` drawing the table ⁷ | 232 | 210 | 302 |
 
-¹ Two sessions of 10 timed runs each, pooled (20 runs).
-² SkiaUi page re-run on its own after two fixes (two sessions × 10 timed runs, pooled): the `SkUiGrid` avatar uses a file
-`ImageSource` (SkiaUi caches decoded images by source and shows a cache hit in the same frame; the stream source used
-before has no cache key, so every avatar decoded the PNG again in the background, which made `SkUiGrid` 2–4× slower and
-noisy), and Release builds pin MAUI's visual tree diagnostics off (`EnableMauiDiagnostics=false`). `SkUiGrid` now ranges
-297–419 ms (MAUI 10) and 158–377 ms (MAUI 11). Most of its remaining gap to Core is building ~2,000 MAUI
-`BindableObject`s (~160 ms on MAUI 10, ~120 ms on MAUI 11, vs ~16 ms for Core nodes).
+¹ Includes two MAUI app fixes (commit `9a7e353`): the avatar `Image` uses a shared `ImageSource.FromFile` (on Android
+it resolves to the drawable resource and is set synchronously; the cached stream source used before has no cache key,
+so every avatar decoded the PNG again through Glide), and the implicit `Label` style keeps only plain values (its
+`AppThemeBinding` and `VisualStateGroups` setters were cloned for each of the ~2,000 labels). The pre-fix APKs measured
+at native resolution in the same session: 1430 / 1422 ms (MAUI 10) and 798 / 790 ms (MAUI 11) average / median, close
+to the earlier 1080×2220 run (1612 and 745 ms), so the drop comes from the fixes, not from the resolution.
+² `SkUiGrid` also uses a file `ImageSource` (SkiaUi caches decoded images by source), and Release builds pin MAUI's
+visual tree diagnostics off (`EnableMauiDiagnostics=false`). Most of its gap to Core is building ~2,000 MAUI
+`BindableObject`s (~160 ms on MAUI 10, ~120 ms on MAUI 11, vs ~16 ms for Core nodes; measured 2026-11-29).
 
-⁵ Measured 2026-12-02 (11 runs, one session; range 546–688 ms). About 404 ms of the average is after React has
-committed the tree (Fabric creating, measuring and drawing the ~2,000 native views); the rest is React render, Yoga
-layout and commit on the JS thread. The avatar bitmap is decoded asynchronously by Fresco and may appear after the
-measured frame.
+⁵ About 404 ms of the average is after React has committed the tree (Fabric creating, measuring and drawing the ~2,000
+native views; measured 2026-12-02 at 1080×2220); the rest is React render, Yoga layout and commit on the JS thread. The
+avatar bitmap is decoded asynchronously by Fresco and may appear after the measured frame.
+⁶ Noisy: 255–545 ms across the 10 timed runs.
+⁷ `SKCanvasView` rasterizes on the CPU, so it is the one result that scales with pixel count: 113 / 108 ms at
+1080×2220, about 1.8–2.1× that at native resolution.
 
-Core (Shaped text) measured the same as Core (default): MAUI 10 108 / 109, MAUI 11 84 / 80 ms (average / median).
+Compared with the 2026-11-29 run at 1080×2220, the other rows moved by run-to-run noise, except SkiaUi Core, which
+measured 15–40% faster (MAUI 10 Core 110 → 90, MAUI 11 Core 86 → 61 ms). Higher resolution would not explain a speed-up,
+so treat that difference as device state rather than a real change.
 
 ### UI Grid Scenarios — earlier run (average ms)
 
