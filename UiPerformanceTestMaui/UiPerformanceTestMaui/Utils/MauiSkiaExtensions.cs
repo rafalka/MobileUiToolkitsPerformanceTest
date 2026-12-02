@@ -61,15 +61,14 @@ public static class MauiSkiaExtensions
     private static readonly Dictionary<string, byte[]> ByteCache = new(StringComparer.Ordinal);
     private static readonly Dictionary<string, SKBitmap> ImageCache = new(StringComparer.Ordinal);
     private static readonly Dictionary<string, SKImage> SkImageCache = new(StringComparer.Ordinal);
-    private static readonly Dictionary<string, ImageSource> ImageSourceCache = new(StringComparer.Ordinal);
     private static readonly Dictionary<string, ImageSource> FileImageSourceCache = new(StringComparer.Ordinal);
     private static readonly object CacheLock = new();
 
     /// <summary>
-    /// Shared MAUI <see cref="ImageSource"/> for <see cref="NoPhotoFileName"/>, loaded once and reused.
+    /// Shared file-based MAUI <see cref="ImageSource"/> for <see cref="NoPhotoFileName"/>
+    /// (see <see cref="GetOrCreateMauiFileImageSource"/>).
     /// </summary>
-    public static ImageSource NoPhotoImageSource =>
-        GetOrCreateMauiImageSource(NoPhotoFileName) ?? ImageSource.FromFile(NoPhotoFileName);
+    public static ImageSource NoPhotoImageSource => GetOrCreateMauiFileImageSource(NoPhotoFileName);
 
     /// <summary>
     /// Returns cached image bytes, loading from the app package or platform bundle on first access.
@@ -148,38 +147,11 @@ public static class MauiSkiaExtensions
     }
 
     /// <summary>
-    /// Returns a shared MAUI <see cref="ImageSource"/> backed by cached image bytes.
-    /// </summary>
-    /// <param name="fileName">Image file name, such as <see cref="NoPhotoFileName"/>.</param>
-    /// <returns>A reusable <see cref="ImageSource"/>, or <see langword="null"/> when the asset cannot be resolved.</returns>
-    public static ImageSource? GetOrCreateMauiImageSource(string fileName)
-    {
-        lock (CacheLock)
-        {
-            if (ImageSourceCache.TryGetValue(fileName, out var cached))
-            {
-                return cached;
-            }
-
-            var bytes = GetOrLoadPlatformImageBytesUnlocked(fileName);
-            if (bytes is null)
-            {
-                return null;
-            }
-
-            var source = ImageSource.FromStream(() => new MemoryStream(bytes));
-            ImageSourceCache[fileName] = source;
-            return source;
-        }
-    }
-
-    /// <summary>
-    /// Preloads an image into the shared byte/bitmap/ImageSource caches and registers it with DrawnUi's image manager.
+    /// Preloads an image into the shared byte/bitmap/SKImage caches and registers it with DrawnUi's image manager.
     /// </summary>
     /// <param name="fileName">Image file name, such as <see cref="NoPhotoFileName"/>.</param>
     public static void PreloadPlatformImage(string fileName)
     {
-        _ = GetOrCreateMauiImageSource(fileName);
         _ = GetOrCreatePlatformImage(fileName);
         var bitmap = GetOrLoadPlatformImageBitmap(fileName);
         if (bitmap is null)

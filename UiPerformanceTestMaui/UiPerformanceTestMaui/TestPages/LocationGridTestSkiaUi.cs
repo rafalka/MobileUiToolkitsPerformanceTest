@@ -457,9 +457,11 @@ public sealed class LocationGridTestSkiaUi : LocationGridTestBasePage
         image.SetHeight(24);
         image.SetVerticalAlignment(LayoutAlignment.Center);
 
-        var bitmap = MauiSkiaExtensions.GetOrLoadPlatformImageBitmap(MauiSkiaExtensions.NoPhotoFileName);
-        if (bitmap is not null)
-            image.SetImage(SKImage.FromBitmap(bitmap), ownsImage: true);
+        // One shared SKImage for every avatar: SKImage.FromBitmap on the (mutable) cached bitmap copied the pixels for each
+        // avatar, and each copy needed its own GPU texture. Not owned, so a disposed node leaves the shared image alive.
+        var shared = MauiSkiaExtensions.GetOrCreatePlatformImage(MauiSkiaExtensions.NoPhotoFileName);
+        if (shared is not null)
+            image.SetImage(shared, ownsImage: false);
         else
             image.SetSourceFile(MauiSkiaExtensions.NoPhotoFileName);
 
