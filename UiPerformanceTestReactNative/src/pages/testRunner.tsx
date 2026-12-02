@@ -1,6 +1,8 @@
 import React, { useCallback, useRef, useState } from 'react';
 import {
   Modal,
+  StyleProp,
+  ViewStyle,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -18,6 +20,26 @@ export const RUN_ALL_TITLE = 'Run All';
 export const BUTTONS_ROW_HEIGHT = 88;
 /** Height of the one-line summary row, the same in every app of the suite. */
 export const SUMMARY_ROW_HEIGHT = 48;
+
+/** How long a UI test waits for its generated content to be committed (as Compose's first-draw timeout). */
+const COMMIT_TIMEOUT_MS = 10_000;
+
+/** Resolves true when [promise] settles first, false after [ms] milliseconds. */
+function settlesWithin(promise: Promise<void>, ms: number): Promise<boolean> {
+  return new Promise(resolve => {
+    const timer = setTimeout(() => resolve(false), ms);
+    promise.then(() => {
+      clearTimeout(timer);
+      resolve(true);
+    });
+  });
+}
+
+function logException(e: unknown): void {
+  Extensions.logLine(
+    `${Extensions.longLine}\n${Extensions.linePrefix} EXCEPTION:\n${Extensions.linePrefix} ${e}\n${Extensions.shortLine}`,
+  );
+}
 
 type RunnerOptions = {
   /** UI pages wait for the generated content to be committed and drawn, and log the split. */
@@ -38,6 +60,8 @@ export function useTestRunner(options: RunnerOptions) {
   >({});
   const [isRunning, setIsRunning] = useState(false);
   const stats = useRef(new Map<string, { sum: number; count: number }>());
+  // Synchronous guard: isRunning (state) only disables the buttons on the next render.
+  const running = useRef(false);
   const optionsRef = useRef(options);
   optionsRef.current = options;
 
@@ -85,6 +109,10 @@ export function useTestRunner(options: RunnerOptions) {
 
   const runTest = useCallback(
     async (test: TestSpec) => {
+      if (running.current) {
+        return;
+      }
+      running.current = true;
       const { uiTest } = optionsRef.current;
       const output = `Starting test ${test.title}: ${test.description}`;
       Extensions.beginCapture();
@@ -113,14 +141,23 @@ export function useTestRunner(options: RunnerOptions) {
           if (commit) {
             // React renders, lays out (Yoga) and commits the new tree; the UI thread then mounts,
             // measures, lays out and draws it in its next frame.
-            await commit.promise;
-            prePaintTime = Extensions.elapsedMs(start);
-            await awaitFrameDrawn();
+            // If the generated root never commits (render error, early unmount), give up after
+            // the timeout instead of leaving the page stuck, as the Compose app does.
+            if (await settlesWithin(commit.promise, COMMIT_TIMEOUT_MS)) {
+              prePaintTime = Extensions.elapsedMs(start);
+              await awaitFrameDrawn();
+            } else {
+              Extensions.logLine(
+                `${
+                  Extensions.linePrefix
+                }Generated UI was not committed within ${
+                  COMMIT_TIMEOUT_MS / 1000
+                }s`,
+              );
+            }
           }
         } catch (e) {
-          Extensions.logLine(
-            `${Extensions.longLine}\n${Extensions.linePrefix} EXCEPTION:\n${Extensions.linePrefix} ${e}\n${Extensions.shortLine}`,
-          );
+          logException(e);
         } finally {
           CommitSignal.disarm();
         }
@@ -139,9 +176,14 @@ export function useTestRunner(options: RunnerOptions) {
         setOutputText(`Test completed in ${totalTime}ms`);
 
         await test.finalizeAction?.();
+      } catch (e) {
+        // Prepare (e.g. asset loading) or finalize failed: report it instead of timing anything.
+        logException(e);
+        setOutputText(`Test failed: ${e}`);
       } finally {
         setDetails(Extensions.endCapture());
         setIsRunning(false);
+        running.current = false;
       }
     },
     [clearAndCollect, reportLastExecutionTime],
@@ -207,7 +249,7 @@ export function AppButton({
   title: string;
   onPress: () => void;
   disabled?: boolean;
-  style?: object;
+  style?: StyleProp<ViewStyle>;
 }) {
   return (
     <Pressable

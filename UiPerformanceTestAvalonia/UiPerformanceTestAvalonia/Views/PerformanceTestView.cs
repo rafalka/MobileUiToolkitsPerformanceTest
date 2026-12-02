@@ -26,6 +26,7 @@ public abstract class PerformanceTestView : UserControl
     private readonly Dictionary<string, TextBlock> _lastExecutionLabels = new(StringComparer.Ordinal);
     private readonly Dictionary<string, (long Sum, int Count)> _executionStats = new(StringComparer.Ordinal);
     private readonly StringBuilder _details = new();
+    private bool _isRunning;
     private Border? _detailsOverlay;
     private TextBlock? _detailsText;
 
@@ -220,21 +221,40 @@ public abstract class PerformanceTestView : UserControl
 
     private async Task RunTestClicked(TestSpec test)
     {
+        // One run at a time: the console capture belongs to the current run.
+        if (_isRunning)
+            return;
+        _isRunning = true;
+
         var output = $"Starting test {test.Title}: {test.Description}";
         lock (_details)
             _details.Clear();
         LogCapture.Begin(_details);
-        Console.WriteLine($"{LongLine}\n{LinePrefix}{output}");
-        OutputLabel.Text = output;
+        try
+        {
+            Console.WriteLine($"{LongLine}\n{LinePrefix}{output}");
+            OutputLabel.Text = output;
 
-        if (test.PrepareAction != null)
-            await test.PrepareAction();
+            if (test.PrepareAction != null)
+                await test.PrepareAction();
 
-        // Drop previous generated UI, then GC, before timing the next run.
-        ClearPreviousTestUi();
-        CollectGarbageBeforeTest();
+            // Drop previous generated UI, then GC, before timing the next run.
+            ClearPreviousTestUi();
+            CollectGarbageBeforeTest();
 
-        await StartTest(test);
+            await StartTest(test);
+        }
+        catch (Exception e)
+        {
+            // Prepare or finalize failed: report it instead of timing anything.
+            e.LogException();
+            OutputLabel.Text = $"Test failed: {e.Message}";
+        }
+        finally
+        {
+            LogCapture.End();
+            _isRunning = false;
+        }
     }
 
     /// <summary>
@@ -287,7 +307,6 @@ public abstract class PerformanceTestView : UserControl
                 OutputLabel.Text = $"Test completed in {totalTime}ms";
                 if (test.FinalizeAction != null)
                     await test.FinalizeAction();
-                LogCapture.End();
             }, stopPriority);
         }
     }

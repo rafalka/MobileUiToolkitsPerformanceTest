@@ -38,6 +38,9 @@ public abstract class BaseActivity extends AppCompatActivity {
     /** Log text of the last test run, shown by the "Details…" button. */
     private String lastDetails = "";
 
+    /** True while a test runs; further taps are ignored so runs cannot overlap. */
+    private boolean isRunning;
+
     protected final Map<String, TextView> lastExecutionLabels = new HashMap<>();
     private final Map<String, long[]> executionStats = new HashMap<>();
 
@@ -230,20 +233,43 @@ public abstract class BaseActivity extends AppCompatActivity {
     }
 
     protected void runTest(TestSpec test) {
+        // One run at a time: the log capture shown under "Details…" belongs to the current run.
+        if (isRunning) {
+            return;
+        }
+        isRunning = true;
+
         String output = "Starting test " + test.getTitle() + ": " + test.getDescription();
         Extensions.beginCapture();
-        Extensions.logPerf(Extensions.LONG_LINE + "\n" + Extensions.LINE_PREFIX + output);
-        outputText.setText(output);
+        try {
+            Extensions.logPerf(Extensions.LONG_LINE + "\n" + Extensions.LINE_PREFIX + output);
+            outputText.setText(output);
 
-        if (test.getPrepareAction() != null) {
-            test.getPrepareAction().run();
+            if (test.getPrepareAction() != null) {
+                test.getPrepareAction().run();
+            }
+
+            // Drop previous generated UI, then GC, before timing the next run.
+            clearPreviousTestUi();
+            collectGarbageBeforeTest();
+        } catch (RuntimeException e) {
+            // Prepare failed: report it instead of timing anything.
+            finishRun(e);
+            return;
         }
 
-        // Drop previous generated UI, then GC, before timing the next run.
-        clearPreviousTestUi();
-        collectGarbageBeforeTest();
-
         new Handler(Looper.getMainLooper()).post(() -> startTest(test));
+    }
+
+    /** Ends the current run: stops the log capture and accepts the next test tap. */
+    private void finishRun(RuntimeException failure) {
+        if (failure != null) {
+            Extensions.logPerf(Extensions.LINE_PREFIX + "EXCEPTION: " + failure);
+            android.util.Log.e(PERFORMANCE_TAG, "Test failed", failure);
+            outputText.setText("Test failed: " + failure.getMessage());
+        }
+        lastDetails = Extensions.endCapture();
+        isRunning = false;
     }
 
     /**
@@ -286,10 +312,15 @@ public abstract class BaseActivity extends AppCompatActivity {
                 Extensions.logPerf(Extensions.LINE_PREFIX + completion + "\n" + Extensions.LONG_LINE);
                 outputText.setText("Test completed in " + totalTime + "ms");
 
-                if (test.getFinalizeAction() != null) {
-                    test.getFinalizeAction().run();
+                RuntimeException failure = null;
+                try {
+                    if (test.getFinalizeAction() != null) {
+                        test.getFinalizeAction().run();
+                    }
+                } catch (RuntimeException e) {
+                    failure = e;
                 }
-                lastDetails = Extensions.endCapture();
+                finishRun(failure);
             });
         }
     }

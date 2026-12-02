@@ -169,22 +169,22 @@ function SingleGrid({
 export function LocationGridTestPage() {
   const [pageContent, setPageContent] = useState<ReactElement | null>(null);
   const scheduleRef = useRef<LocationsScheduleVm[] | null>(null);
-  const { width } = useWindowDimensions();
-  const widthRef = useRef(width);
-  widthRef.current = width;
+  // Column widths come from the measured test area (like Flutter's LayoutBuilder and Compose's
+  // constraints); the window width is only a fallback before the first layout.
+  const { width: windowWidth } = useWindowDimensions();
+  const windowWidthRef = useRef(windowWidth);
+  windowWidthRef.current = windowWidth;
+  const areaWidthRef = useRef<number | null>(null);
 
   const clearPreviousTestUi = useCallback(() => setPageContent(null), []);
   const runner = useTestRunner({ uiTest: true, clearPreviousTestUi });
 
   const prepareTestEnvironment = useCallback(async () => {
     if (scheduleRef.current === null) {
-      try {
-        const json = await Extensions.loadTextAsset('LocationSchedules.json');
-        scheduleRef.current = LocationsScheduleVm.listFromJson(json);
-      } catch (e) {
-        Extensions.logLine(`Failed to load schedule data: ${e}`);
-        scheduleRef.current = [];
-      }
+      // A load or parse failure propagates to the runner, which reports the run as failed
+      // instead of timing an empty grid.
+      const json = await Extensions.loadTextAsset('LocationSchedules.json');
+      scheduleRef.current = LocationsScheduleVm.listFromJson(json);
     }
     setPageContent(null);
   }, []);
@@ -196,7 +196,7 @@ export function LocationGridTestPage() {
           <GeneratedRoot>
             <SingleGrid
               schedule={scheduleRef.current!}
-              width={widthRef.current}
+              width={areaWidthRef.current ?? windowWidthRef.current}
             />
           </GeneratedRoot>
         ),
@@ -210,12 +210,13 @@ export function LocationGridTestPage() {
   }, []);
 
   const areaLogged = useRef(false);
-  const logTestAreaSize = useCallback((e: LayoutChangeEvent) => {
+  const onTestAreaLayout = useCallback((e: LayoutChangeEvent) => {
+    const { width: w, height: h } = e.nativeEvent.layout;
+    areaWidthRef.current = w;
     if (areaLogged.current) {
       return;
     }
     areaLogged.current = true;
-    const { width: w, height: h } = e.nativeEvent.layout;
     Extensions.logLine(
       `${Extensions.linePrefix}Test area: ${w.toFixed(0)} x ${h.toFixed(0)} dp`,
     );
@@ -249,7 +250,7 @@ export function LocationGridTestPage() {
       </ScrollView>
       {/* Same layout in every app: 88dp test buttons, the test area filling the rest of the page,
           and a 48dp one-line summary at the bottom. */}
-      <View style={styles.testArea} onLayout={logTestAreaSize}>
+      <View style={styles.testArea} onLayout={onTestAreaLayout}>
         <ScrollView>{pageContent}</ScrollView>
       </View>
       <SummaryBar text={runner.outputText} details={runner.details} />

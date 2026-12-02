@@ -86,52 +86,75 @@ mixin PerformanceTestRunner<T extends StatefulWidget> on State<T> {
     }
   }
 
+  /// True while a test runs; further taps are ignored so runs cannot overlap (the log capture
+  /// shown under "Details…" belongs to one run).
+  bool _isRunning = false;
+
   Future<void> runTest(TestSpec test) async {
+    if (_isRunning) return;
+    _isRunning = true;
+
     final output = 'Starting test ${test.title}: ${test.description}';
     Extensions.beginCapture();
-    Extensions.logLine('${Extensions.longLine}\n${Extensions.linePrefix}$output');
-    setState(() {
-      outputText = output;
-    });
-
-    if (test.prepareAction != null) {
-      await test.prepareAction!();
-    }
-
-    // Drop previous generated UI, then GC, before timing the next run.
-    clearPreviousTestUi();
-    await collectGarbageBeforeTest();
-
-    await WidgetsBinding.instance.endOfFrame;
-
-    final stopwatch = Stopwatch();
     try {
-      stopwatch.start();
-      await test.testAction();
-    } catch (e) {
-      Extensions.logLine(
-          '${Extensions.longLine}\n${Extensions.linePrefix} EXCEPTION:\n${Extensions.linePrefix} $e\n${Extensions.shortLine}');
-    } finally {
-      final prePaintTime = stopwatch.elapsedMilliseconds;
-      await WidgetsBinding.instance.endOfFrame;
-      stopwatch.stop();
-      final totalTime = stopwatch.elapsedMilliseconds;
-
-      reportLastExecutionTime(test.title, totalTime);
-
-      final output = reportUiRenderingSplit
-          ? 'UI rendering: ${totalTime - prePaintTime}ms\n${Extensions.linePrefix}Test completed in ${totalTime}ms'
-          : 'Test completed in ${totalTime}ms';
-      Extensions.logLine('${Extensions.linePrefix}$output\n${Extensions.longLine}');
+      Extensions.logLine('${Extensions.longLine}\n${Extensions.linePrefix}$output');
       setState(() {
-        outputText = 'Test completed in ${totalTime}ms';
+        outputText = output;
       });
+
+      if (test.prepareAction != null) {
+        await test.prepareAction!();
+      }
+
+      // Drop previous generated UI, then GC, before timing the next run.
+      clearPreviousTestUi();
+      await collectGarbageBeforeTest();
+
+      await WidgetsBinding.instance.endOfFrame;
+
+      final stopwatch = Stopwatch();
+      try {
+        stopwatch.start();
+        await test.testAction();
+      } catch (e) {
+        _logException(e);
+      } finally {
+        final prePaintTime = stopwatch.elapsedMilliseconds;
+        await WidgetsBinding.instance.endOfFrame;
+        stopwatch.stop();
+        final totalTime = stopwatch.elapsedMilliseconds;
+
+        reportLastExecutionTime(test.title, totalTime);
+
+        final output = reportUiRenderingSplit
+            ? 'UI rendering: ${totalTime - prePaintTime}ms\n${Extensions.linePrefix}Test completed in ${totalTime}ms'
+            : 'Test completed in ${totalTime}ms';
+        Extensions.logLine('${Extensions.linePrefix}$output\n${Extensions.longLine}');
+        setState(() {
+          outputText = 'Test completed in ${totalTime}ms';
+        });
+      }
 
       if (test.finalizeAction != null) {
         await test.finalizeAction!();
       }
+    } catch (e) {
+      // Prepare or finalize failed: report it instead of timing anything.
+      _logException(e);
+      if (mounted) {
+        setState(() {
+          outputText = 'Test failed: $e';
+        });
+      }
+    } finally {
       _lastDetails = Extensions.endCapture();
+      _isRunning = false;
     }
+  }
+
+  void _logException(Object e) {
+    Extensions.logLine(
+        '${Extensions.longLine}\n${Extensions.linePrefix} EXCEPTION:\n${Extensions.linePrefix} $e\n${Extensions.shortLine}');
   }
 
   /// One-line summary of the current / last test, with a "Details…" button that shows every log

@@ -30,6 +30,7 @@ public abstract class PerformanceTestPage : ContentPage
     // (no UI-thread dispatch) so collecting it does not add work to the measured time.
     private readonly System.Text.StringBuilder _details = new();
     private readonly object _detailsLock = new();
+    private bool _isRunning;
 
     /// <summary>Tests offered by this page.</summary>
     protected abstract ICollection<TestSpec> Tests { get; }
@@ -130,21 +131,40 @@ public abstract class PerformanceTestPage : ContentPage
 
     private async Task RunTestClicked(TestSpec test)
     {
+        // One run at a time: the details buffer and its log subscription belong to the current run.
+        if (_isRunning)
+            return;
+        _isRunning = true;
+
         var output = $"Starting test {test.Title}: {test.Description}";
         lock (_detailsLock)
             _details.Clear();
         MessageLogged += AddMessageToOutput;
-        LogLine($"{LongLine}\n{LinePrefix}{output}");
-        OutputLabel.Text = output;
+        try
+        {
+            LogLine($"{LongLine}\n{LinePrefix}{output}");
+            OutputLabel.Text = output;
 
-        if (test.PrepareAction != null)
-            await test.PrepareAction();
+            if (test.PrepareAction != null)
+                await test.PrepareAction();
 
-        // Drop previous generated UI, then GC, before timing the next run.
-        ClearPreviousTestUi();
-        CollectGarbageBeforeTest();
+            // Drop previous generated UI, then GC, before timing the next run.
+            ClearPreviousTestUi();
+            CollectGarbageBeforeTest();
 
-        await Dispatcher.DispatchAsync(() => StartTest(test));
+            await Dispatcher.DispatchAsync(() => StartTest(test));
+        }
+        catch (Exception e)
+        {
+            // Prepare or finalize failed: report it instead of timing anything.
+            e.TrackError();
+            OutputLabel.Text = $"Test failed: {e.Message}";
+        }
+        finally
+        {
+            MessageLogged -= AddMessageToOutput;
+            _isRunning = false;
+        }
     }
 
     /// <summary>
@@ -202,7 +222,6 @@ public abstract class PerformanceTestPage : ContentPage
                 OutputLabel.Text = $"Test completed in {totalTime}ms";
                 if (test.FinalizeAction != null)
                     await test.FinalizeAction();
-                MessageLogged -= AddMessageToOutput;
             });
         }
     }
