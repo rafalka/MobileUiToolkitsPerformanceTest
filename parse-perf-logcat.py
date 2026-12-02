@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Parse adb logcat output from UI Performance Test and emit CSV / Open XLSX results.
 
-Filters performance-tagged lines only (DOTNET, flutter, Performance, System.out).
+Filters performance-tagged lines only (DOTNET, flutter, Performance, System.out, ReactNativeJS).
 Groups attempts by App + Scenario (page title) + Test name,
 appending later runs even when tests are interleaved or re-run out of order.
 
@@ -28,6 +28,7 @@ Supported logcat tags (case-insensitive):
   DOTNET       — .NET MAUI / Avalonia (Console → logcat)
   flutter      — Flutter print()
   Performance  — native Android (Kotlin / Java Log.d)
+  ReactNativeJS — React Native console.log
   System.out   — legacy println (still accepted)
 
 Outputs:
@@ -66,6 +67,7 @@ PERF_LOG_TAGS = (
     "flutter",
     "Performance",
     "System.out",
+    "ReactNativeJS",
 )
 _PERF_TAG_PATTERN = "|".join(re.escape(tag) for tag in PERF_LOG_TAGS)
 
@@ -571,10 +573,12 @@ _SUMMARY_TEST_ALIASES: dict[str, str] = {
     "File.writeBytes": "File write",
     "File.writeAsBytes": "File write",
     "File.WriteAllBytesAsync": "File write",
+    "RNFS.writeFile": "File write",
     "File read": "File read",
     "File.readBytes": "File read",
     "File.readAsBytes": "File read",
     "File.ReadAllBytesAsync": "File read",
+    "RNFS.readFile": "File read",
 }
 
 _SUMMARY_TEST_DESCRIPTIONS: dict[str, str] = {
@@ -946,7 +950,7 @@ def write_xlsx(results: list[TestResult], output_path: Path) -> None:
 
 def build_arg_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Parse UI Performance Test adb logcat (DOTNET / flutter / Performance tags) and write CSV / XLSX / Markdown results.",
+        description="Parse UI Performance Test adb logcat (DOTNET / flutter / Performance / ReactNativeJS tags) and write CSV / XLSX / Markdown results.",
     )
     parser.add_argument(
         "input",

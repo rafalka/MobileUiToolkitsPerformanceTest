@@ -2,9 +2,18 @@
 
 Repository that contains Mobile UI toolkits performance comparison.
 
-Cross-framework UI performance comparison suite (MAUI, Avalonia, Flutter, native Android).
+Cross-framework UI performance comparison suite (MAUI, Avalonia, Flutter, React Native, native Android).
 
 Each app includes UI grid scenarios plus **language** and **framework** microbenchmark pages (loops, call overhead, collections, file I/O, `LocationSchedules.json` deserialize). Language workload sizes are shared via [`LanguageBenchmarks.json`](LanguageBenchmarks.json).
+
+The React Native app ([`UiPerformanceTestReactNative`](UiPerformanceTestReactNative/README.md)) ships the language and framework pages and only the **Single Grid** UI scenario.
+
+> **Scope of the UI comparison.** The UI part of this suite measures essentially one scenario: building a single
+> static schedule table (`LocationSchedules.json`) from scratch and drawing its first frame on one device. It does not
+> cover scrolling, virtualized lists, animations, re-layout or incremental updates, input handling, navigation, startup,
+> memory use, other devices or OS versions, or iOS. One scenario is not enough to conclude that "toolkit X is faster
+> than toolkit Y" in general — treat the numbers as a data point for this workload, not as a ranking of the frameworks.
+> The language and framework microbenchmarks have the same limits: they time small synthetic loops, not real apps.
 
 All apps share the same performance log event format so results can be collected from Android logcat and parsed with a single tool:
 
@@ -20,7 +29,7 @@ See [UiPerformanceTestMaui/README.md](UiPerformanceTestMaui/README.md) for MAUI 
 Build every framework from the repo root:
 
 ```bash
-./build_all.sh              # MAUI 10 + 11, Avalonia, Flutter, Compose, Java
+./build_all.sh              # MAUI 10 + 11, Avalonia, Flutter, Compose, Java, React Native
 ./build_all.sh 10           # MAUI 10 only (+ other frameworks)
 ./build_all.sh --dry-run    # print each plan without building
 ./build_all.sh --continue-on-error
@@ -37,6 +46,7 @@ Each framework folder also has a `build-android-apk.sh` that produces a Release 
 | Flutter | `UiPerformanceTestFlutter/build-android-apk.sh` | `binaries/UI_perf_test-Flutter.apk` |
 | Compose | `UiPerformanceTestDroid/build-android-apk.sh` | `binaries/UI_perf_test-Compose.apk` |
 | Java | `UiPerformanceTestDroidJava/build-android-apk.sh` | `binaries/UI_perf_test-Java.apk` |
+| React Native | `UiPerformanceTestReactNative/build-android-apk.sh` | `binaries/UI_perf_test-ReactNative.apk` |
 
 All scripts accept `--dry-run` to print the plan without building. MAUI and Avalonia scripts also accept `-p:` / `/p:` MSBuild properties (for example `-p:Profiling=true`); `build_all.sh` forwards those only to MAUI and Avalonia.
 
@@ -53,9 +63,9 @@ After building, install every `UI_perf_test-*.apk` from `binaries/` onto a conne
 
 Uses `adb install -r`. Requires a single device in `device` state, or pass `--serial`.
 
-Compose, Java, Flutter, and Avalonia Android scripts auto-select a standard JDK (Microsoft/Temurin/Zulu/OpenJDK 17 or 21). That avoids GraalVM (AGP’s `jlink`-based JDK image transform fails under it) and Android Studio’s newer bundled JBRs (e.g. Java 25), which are incompatible with Flutter’s Gradle 8.x wrapper.
+Compose, Java, Flutter, React Native, and Avalonia Android scripts auto-select a standard JDK (Microsoft/Temurin/Zulu/OpenJDK 17 or 21). That avoids GraalVM (AGP’s `jlink`-based JDK image transform fails under it) and Android Studio’s newer bundled JBRs (e.g. Java 25), which are incompatible with Flutter’s Gradle 8.x wrapper.
 
-Parse Android logcat dumps from any project with [`parse-perf-logcat.py`](parse-perf-logcat.py) (supports `DOTNET`, `flutter`, and `Performance` logcat tags):
+Parse Android logcat dumps from any project with [`parse-perf-logcat.py`](parse-perf-logcat.py) (supports `DOTNET`, `flutter`, `Performance`, and `ReactNativeJS` logcat tags):
 
 ```bash
 adb logcat -d > perf.log
@@ -78,6 +88,7 @@ python3 parse-perf-logcat.py perf.log -o binaries/Results-summary.xlsx --summary
 | Flutter | symlink under `assets/` |
 | Android Compose | symlink under `app/src/main/assets/` |
 | Android Java | symlink under `app/src/main/assets/` |
+| React Native | symlink under `android/app/src/main/assets/` |
 
 [`LanguageBenchmarks.json`](LanguageBenchmarks.json) configures language microbenchmark workload sizes (iteration / element counts) for all frameworks that ship those tests:
 
@@ -88,8 +99,11 @@ python3 parse-perf-logcat.py perf.log -o binaries/Results-summary.xlsx --summary
 | Flutter | symlink under `assets/` |
 | Android Compose | symlink under `app/src/main/assets/` |
 | Android Java | symlink under `app/src/main/assets/` |
+| React Native | symlink under `android/app/src/main/assets/` |
 
 ## Results
+
+See the scope note at the top: these numbers cover one UI scenario and a set of microbenchmarks on one device.
 
 All tests were executed on a Samsung Galaxy S9 (Octa-core Exynos 9810, 4GB RAM, 5.8-inch Quad HD+ Super AMOLED, 1440×2960, ~570 ppi).
 

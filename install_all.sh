@@ -19,7 +19,8 @@ Options:
 By default installs every UI_perf_test-*.apk present under binaries/:
   UI_perf_test-Maui10.apk, UI_perf_test-Maui11.apk,
   UI_perf_test-Avalonia.apk, UI_perf_test-Flutter.apk,
-  UI_perf_test-Compose.apk, UI_perf_test-Java.apk
+  UI_perf_test-Compose.apk, UI_perf_test-Java.apk,
+  UI_perf_test-ReactNative.apk
 
 Examples:
   ./install_all.sh
@@ -104,6 +105,7 @@ preferred_order=(
     UI_perf_test-Flutter.apk
     UI_perf_test-Compose.apk
     UI_perf_test-Java.apk
+    UI_perf_test-ReactNative.apk
 )
 
 ORDERED=()
