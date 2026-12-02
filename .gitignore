@@ -1,2 +1,9 @@
 binaries/
 .DS_Store
+
+# Machine-specific IDE state (JetBrains / Android Studio)
+**/.idea/caches/
+**/.idea/libraries/
+**/.idea/workspace.xml
+**/.idea/deploymentTargetSelector.xml
+**/.idea/deviceManager.xml
