@@ -4,8 +4,8 @@ import '../extensions.dart';
 import '../models/test_spec.dart';
 import 'performance_test_runner.dart';
 
-/// Host page for UI performance scenarios: horizontal test buttons, a content area for
-/// generated views, and a short output strip.
+/// Host page for UI performance scenarios: horizontal test buttons, a test area for generated
+/// views filling the rest of the page, and a one-line summary with a Details button.
 abstract class UiBenchmarkBasePage extends StatefulWidget {
   const UiBenchmarkBasePage({super.key});
 
@@ -21,8 +21,9 @@ abstract class UiBenchmarkBasePageState<T extends UiBenchmarkBasePage>
   @override
   bool get reportUiRenderingSplit => true;
 
-  @override
-  int get maxOutputLines => 5;
+  /// Height of the test buttons row, the same in every app of the suite.
+  static const double buttonsRowHeight = 88;
+
 
   @override
   void clearPreviousTestUi() {
@@ -43,11 +44,13 @@ abstract class UiBenchmarkBasePageState<T extends UiBenchmarkBasePage>
       appBar: AppBar(
         title: Text(widget.pageTitle),
       ),
+      // Same layout in every app: 88dp test buttons, the test area filling the rest of the page,
+      // and a 48dp one-line summary at the bottom.
       body: Column(
         children: [
           // Tall enough for a button plus its "last/avg" label underneath.
           SizedBox(
-            height: 88,
+            height: buttonsRowHeight,
             child: ListView(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -62,12 +65,17 @@ abstract class UiBenchmarkBasePageState<T extends UiBenchmarkBasePage>
             ),
           ),
           Expanded(
-            child: SingleChildScrollView(
-              child: pageContent ?? const SizedBox(),
-            ),
+            child: LayoutBuilder(builder: (context, constraints) {
+              logTestAreaSize(constraints.maxWidth, constraints.maxHeight);
+              return ClipRect(
+                child: SingleChildScrollView(
+                  child: pageContent ?? const SizedBox(),
+                ),
+              );
+            }),
           ),
-          buildOutputStrip(),
-          buildCloseButton(),
+          // The summary is the last row: keep it above the system navigation bar.
+          SafeArea(top: false, child: buildSummaryBar()),
         ],
       ),
     );

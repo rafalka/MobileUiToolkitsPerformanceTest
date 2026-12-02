@@ -26,7 +26,11 @@ public record TestSpec(
 /// </summary>
 public abstract class PerformanceTestPage : ContentPage
 {
-    private bool _outputHasIncompleteLine;
+    // Raw log text of the last test run, shown by the Details button. Appended synchronously
+    // (no UI-thread dispatch) so collecting it does not add work to the measured time.
+    private readonly System.Text.StringBuilder _details = new();
+    private readonly object _detailsLock = new();
+    private bool _isRunning;
 
     /// <summary>Tests offered by this page.</summary>
     protected abstract ICollection<TestSpec> Tests { get; }
@@ -39,14 +43,11 @@ public abstract class PerformanceTestPage : ContentPage
     /// <summary>Layout that receives one button per <see cref="TestSpec"/>.</summary>
     protected abstract Layout TestButtonsHost { get; }
 
-    /// <summary>Label that mirrors recent log lines on screen.</summary>
+    /// <summary>One-line summary of the current / last test ("Test completed in …").</summary>
     protected abstract Label OutputLabel { get; }
 
-    /// <summary>
-    /// Maximum number of log lines retained in <see cref="OutputLabel"/>.
-    /// UI pages keep a short strip; benchmark pages can show more.
-    /// </summary>
-    protected virtual int MaxOutputLines => 5;
+    /// <summary>Button that shows every log line of the last test in a popup.</summary>
+    protected abstract Button DetailsButtonView { get; }
 
     /// <summary>
     /// When <see langword="true"/>, completion logs split pre-paint vs UI rendering time
@@ -107,6 +108,8 @@ public abstract class PerformanceTestPage : ContentPage
     protected void GenerateTestButtons()
     {
         Title = PageTitle;
+        DetailsButtonView.Clicked -= OnDetailsClicked;
+        DetailsButtonView.Clicked += OnDetailsClicked;
         _lastExecutionLabels.Clear();
         _executionStats.Clear();
         TestButtonsHost.Children.Clear();
@@ -128,19 +131,40 @@ public abstract class PerformanceTestPage : ContentPage
 
     private async Task RunTestClicked(TestSpec test)
     {
+        // One run at a time: the details buffer and its log subscription belong to the current run.
+        if (_isRunning)
+            return;
+        _isRunning = true;
+
         var output = $"Starting test {test.Title}: {test.Description}";
-        LogLine($"{LongLine}\n{LinePrefix}{output}");
-        _outputHasIncompleteLine = false;
-        OutputLabel.Text = output;
+        lock (_detailsLock)
+            _details.Clear();
+        MessageLogged += AddMessageToOutput;
+        try
+        {
+            LogLine($"{LongLine}\n{LinePrefix}{output}");
+            OutputLabel.Text = output;
 
-        if (test.PrepareAction != null)
-            await test.PrepareAction();
+            if (test.PrepareAction != null)
+                await test.PrepareAction();
 
-        // Drop previous generated UI, then GC, before timing the next run.
-        ClearPreviousTestUi();
-        CollectGarbageBeforeTest();
+            // Drop previous generated UI, then GC, before timing the next run.
+            ClearPreviousTestUi();
+            CollectGarbageBeforeTest();
 
-        await Dispatcher.DispatchAsync(() => StartTest(test));
+            await Dispatcher.DispatchAsync(() => StartTest(test));
+        }
+        catch (Exception e)
+        {
+            // Prepare or finalize failed: report it instead of timing anything.
+            e.TrackError();
+            OutputLabel.Text = $"Test failed: {e.Message}";
+        }
+        finally
+        {
+            MessageLogged -= AddMessageToOutput;
+            _isRunning = false;
+        }
     }
 
     /// <summary>
@@ -175,7 +199,6 @@ public abstract class PerformanceTestPage : ContentPage
         var stopwatch = new Stopwatch();
         try
         {
-            MessageLogged += AddMessageToOutput;
             stopwatch.Start();
             await test.TestAction();
         }
@@ -196,9 +219,9 @@ public abstract class PerformanceTestPage : ContentPage
                     ? $"UI rendering: {totalTime - prePaintTime}ms\n{LinePrefix}Test completed in {totalTime}ms"
                     : $"Test completed in {totalTime}ms";
                 LogLine($"{LinePrefix}{output}\n{LongLine}");
+                OutputLabel.Text = $"Test completed in {totalTime}ms";
                 if (test.FinalizeAction != null)
                     await test.FinalizeAction();
-                MessageLogged -= AddMessageToOutput;
             });
         }
     }
@@ -258,65 +281,30 @@ public abstract class PerformanceTestPage : ContentPage
         if (string.IsNullOrEmpty(message))
             return;
 
-        Dispatcher.Dispatch(() =>
-        {
-            var lines = string.IsNullOrEmpty(OutputLabel.Text)
-                ? new List<string>()
-                : OutputLabel.Text.Split('\n').ToList();
-
-            var currentLine = string.Empty;
-            if (_outputHasIncompleteLine && lines.Count > 0)
-            {
-                currentLine = lines[^1];
-                lines.RemoveAt(lines.Count - 1);
-            }
-
-            var lineOpen = _outputHasIncompleteLine;
-            foreach (var ch in message)
-            {
-                if (ch == '\r')
-                {
-                    currentLine = string.Empty;
-                    lineOpen = true;
-                    continue;
-                }
-
-                if (ch == '\n')
-                {
-                    AppendSanitizedLine(lines, currentLine);
-                    currentLine = string.Empty;
-                    lineOpen = false;
-                    continue;
-                }
-
-                currentLine += ch;
-                lineOpen = true;
-            }
-
-            if (lineOpen)
-            {
-                var displayLine = NormalizeLogLine(currentLine);
-                lines.Add(string.IsNullOrWhiteSpace(displayLine) ? currentLine : displayLine);
-                _outputHasIncompleteLine = true;
-            }
-            else
-            {
-                _outputHasIncompleteLine = false;
-            }
-
-            var maxLines = MaxOutputLines;
-            if (lines.Count > maxLines)
-                lines = lines.GetRange(lines.Count - maxLines, maxLines);
-
-            OutputLabel.Text = string.Join('\n', lines);
-        });
+        lock (_detailsLock)
+            _details.Append(message);
     }
 
-    private static void AppendSanitizedLine(List<string> lines, string line)
+    /// <summary>
+    /// Logs the size of the test area once, so the suite can check it is the same in every app.
+    /// </summary>
+    protected static void LogTestAreaSize(double width, double height) =>
+        LogLine($"{LinePrefix}Test area: {width:0} x {height:0} dp");
+
+    private void OnDetailsClicked(object? sender, EventArgs e) => ShowDetailsAsync().Forget();
+
+    private async Task ShowDetailsAsync()
     {
-        var normalized = NormalizeLogLine(line);
-        if (!string.IsNullOrWhiteSpace(normalized))
-            lines.Add(normalized);
+        string raw;
+        lock (_detailsLock)
+            raw = _details.ToString();
+
+        var lines = raw
+            .Split('\n')
+            .Select(line => NormalizeLogLine(line.Contains('\r') ? line[(line.LastIndexOf('\r') + 1)..] : line))
+            .Where(line => !string.IsNullOrWhiteSpace(line));
+        var text = string.Join('\n', lines);
+        await DisplayAlertAsync("Details", text.Length > 0 ? text : "No test has run yet.", "Close");
     }
 
     private static string NormalizeLogLine(string line)

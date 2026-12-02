@@ -4,8 +4,11 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using System.Text;
 using System.Threading.Tasks;
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
 using UiPerformanceTestAvalonia.Models;
@@ -22,6 +25,13 @@ public abstract class PerformanceTestView : UserControl
 {
     private readonly Dictionary<string, TextBlock> _lastExecutionLabels = new(StringComparer.Ordinal);
     private readonly Dictionary<string, (long Sum, int Count)> _executionStats = new(StringComparer.Ordinal);
+    private readonly StringBuilder _details = new();
+    private bool _isRunning;
+    private Border? _detailsOverlay;
+    private TextBlock? _detailsText;
+
+    /// <summary>Height of the one-line summary row, the same in every app of the suite.</summary>
+    protected const double SummaryRowHeight = 48;
 
     /// <summary>Scenario title written to performance logs when this view is opened.</summary>
     public abstract string PageTitle { get; }
@@ -32,8 +42,128 @@ public abstract class PerformanceTestView : UserControl
     /// <summary>Panel that receives one launcher per <see cref="TestSpec"/>.</summary>
     protected abstract Panel TestButtonsHost { get; }
 
-    /// <summary>Text block that mirrors recent status on screen.</summary>
-    protected abstract TextBlock OutputLabel { get; }
+    /// <summary>One-line summary of the current / last test ("Test completed in …").</summary>
+    protected TextBlock OutputLabel { get; } = new()
+    {
+        Text = "Ready",
+        FontSize = 12,
+        TextWrapping = TextWrapping.NoWrap,
+        TextTrimming = TextTrimming.CharacterEllipsis,
+        VerticalAlignment = VerticalAlignment.Center,
+    };
+
+    /// <summary>
+    /// Builds the summary row: <see cref="OutputLabel"/> and a "Details…" button that shows every log
+    /// line of the last test.
+    /// </summary>
+    protected Control CreateSummaryBar()
+    {
+        var details = new Button
+        {
+            Content = "Details…",
+            Padding = new Thickness(12, 6),
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        details.Click += (_, _) => ShowDetails();
+
+        var bar = new Grid
+        {
+            Height = SummaryRowHeight,
+            Margin = new Thickness(8, 0),
+            ColumnDefinitions = new ColumnDefinitions
+            {
+                new ColumnDefinition { Width = GridLength.Star },
+                new ColumnDefinition { Width = GridLength.Auto },
+            },
+            ColumnSpacing = 8,
+        };
+        Grid.SetColumn(OutputLabel, 0);
+        Grid.SetColumn(details, 1);
+        bar.Children.Add(OutputLabel);
+        bar.Children.Add(details);
+        return bar;
+    }
+
+    /// <summary>
+    /// Puts <paramref name="page"/> under a hidden overlay that shows the details of the last test.
+    /// Avalonia has no built-in message box on Android, so the "popup" is a panel over the page.
+    /// </summary>
+    protected Control WithDetailsOverlay(Control page)
+    {
+        // Fixed light colors: the panel is white in both the light and the dark theme.
+        _detailsText = new TextBlock
+        {
+            Foreground = Brushes.Black,
+            FontSize = 12,
+            TextWrapping = TextWrapping.Wrap,
+        };
+        var close = new Button
+        {
+            Content = "Close",
+            Foreground = Brushes.Black,
+            Background = Brushes.LightGray,
+            Padding = new Thickness(12, 6),
+            HorizontalAlignment = HorizontalAlignment.Right,
+        };
+        close.Click += (_, _) => _detailsOverlay!.IsVisible = false;
+
+        var panel = new DockPanel { Margin = new Thickness(16) };
+        var title = new TextBlock { Text = "Details", Foreground = Brushes.Black, FontSize = 18, FontWeight = FontWeight.Bold, Margin = new Thickness(0, 0, 0, 8) };
+        DockPanel.SetDock(title, Dock.Top);
+        DockPanel.SetDock(close, Dock.Bottom);
+        panel.Children.Add(title);
+        panel.Children.Add(close);
+        panel.Children.Add(new ScrollViewer { Content = _detailsText });
+
+        _detailsOverlay = new Border
+        {
+            IsVisible = false,
+            Background = Brushes.White,
+            BorderBrush = Brushes.Gray,
+            BorderThickness = new Thickness(1),
+            Margin = new Thickness(16),
+            Child = panel,
+        };
+
+        var root = new Panel();
+        root.Children.Add(page);
+        root.Children.Add(_detailsOverlay);
+        return root;
+    }
+
+    private void ShowDetails()
+    {
+        if (_detailsOverlay == null || _detailsText == null)
+            return;
+
+        string raw;
+        lock (_details)
+            raw = _details.ToString();
+
+        var lines = raw
+            .Split('\n')
+            .Select(line => NormalizeLogLine(line.Contains('\r') ? line[(line.LastIndexOf('\r') + 1)..] : line))
+            .Where(line => line.Length > 0);
+        var text = string.Join('\n', lines);
+        _detailsText.Text = text.Length > 0 ? text : "No test has run yet.";
+        _detailsOverlay.IsVisible = true;
+    }
+
+    private static string NormalizeLogLine(string line)
+    {
+        line = line.Trim();
+        if (line.Length == 0 || line.All(c => c == LineChar))
+            return string.Empty;
+        if (line.StartsWith(LinePrefix, StringComparison.Ordinal))
+            line = line[LinePrefix.Length..].TrimStart();
+        return line;
+    }
+
+    /// <summary>
+    /// Logs the size of the test area once, so the suite can check it is the same in every app.
+    /// </summary>
+    protected static void LogTestAreaSize(double width, double height) =>
+        Console.WriteLine($"{LinePrefix}Test area: {width:0} x {height:0} dp");
 
     /// <summary>
     /// When <see langword="true"/>, completion logs split pre-paint vs UI rendering time.
@@ -91,18 +221,40 @@ public abstract class PerformanceTestView : UserControl
 
     private async Task RunTestClicked(TestSpec test)
     {
+        // One run at a time: the console capture belongs to the current run.
+        if (_isRunning)
+            return;
+        _isRunning = true;
+
         var output = $"Starting test {test.Title}: {test.Description}";
-        Console.WriteLine($"{LongLine}\n{LinePrefix}{output}");
-        OutputLabel.Text = output;
+        lock (_details)
+            _details.Clear();
+        LogCapture.Begin(_details);
+        try
+        {
+            Console.WriteLine($"{LongLine}\n{LinePrefix}{output}");
+            OutputLabel.Text = output;
 
-        if (test.PrepareAction != null)
-            await test.PrepareAction();
+            if (test.PrepareAction != null)
+                await test.PrepareAction();
 
-        // Drop previous generated UI, then GC, before timing the next run.
-        ClearPreviousTestUi();
-        CollectGarbageBeforeTest();
+            // Drop previous generated UI, then GC, before timing the next run.
+            ClearPreviousTestUi();
+            CollectGarbageBeforeTest();
 
-        await StartTest(test);
+            await StartTest(test);
+        }
+        catch (Exception e)
+        {
+            // Prepare or finalize failed: report it instead of timing anything.
+            e.LogException();
+            OutputLabel.Text = $"Test failed: {e.Message}";
+        }
+        finally
+        {
+            LogCapture.End();
+            _isRunning = false;
+        }
     }
 
     /// <summary>

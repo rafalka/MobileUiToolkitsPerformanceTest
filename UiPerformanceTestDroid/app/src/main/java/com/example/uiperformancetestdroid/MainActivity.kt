@@ -52,32 +52,56 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun MainScreen() {
     var currentScreen by remember { mutableStateOf<Screen>(Screen.Main) }
+    var currentTitle by remember { mutableStateOf("") }
 
-    when (currentScreen) {
-        is Screen.Main -> {
-            MainPage(
-                onNavigate = { screen, title ->
-                    Extensions.logPerf(
-                        "${Extensions.LONG_LINE}\n${Extensions.LINE_PREFIX}Opening test page: $title"
-                    )
-                    currentScreen = screen
+    if (currentScreen != Screen.Main) {
+        // 56dp title bar like the other apps' test pages, so the test areas stay similar.
+        Column(modifier = Modifier.fillMaxSize()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(56.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TextButton(onClick = { currentScreen = Screen.Main }) {
+                    Text("←", style = MaterialTheme.typography.titleLarge)
                 }
-            )
+                Text(
+                    text = currentTitle,
+                    style = MaterialTheme.typography.titleLarge,
+                    maxLines = 1
+                )
+            }
+            Box(modifier = Modifier.weight(1f)) {
+                TestScreen(currentScreen) { currentScreen = Screen.Main }
+            }
         }
-        is Screen.LocationGridTest -> {
-            LocationGridTestScreen(
-                onClose = { currentScreen = Screen.Main }
+        return
+    }
+
+    MainPage(
+        onNavigate = { screen, title ->
+            Extensions.logPerf(
+                "${Extensions.LONG_LINE}\n${Extensions.LINE_PREFIX}Opening test page: $title"
             )
+            currentTitle = title
+            currentScreen = screen
+        }
+    )
+}
+
+@Composable
+private fun TestScreen(screen: Screen, onClose: () -> Unit) {
+    when (screen) {
+        is Screen.Main -> Unit
+        is Screen.LocationGridTest -> {
+            LocationGridTestScreen(onClose = onClose)
         }
         is Screen.LanguageBenchmarks -> {
-            LanguageBenchmarksScreen(
-                onClose = { currentScreen = Screen.Main }
-            )
+            LanguageBenchmarksScreen(onClose = onClose)
         }
         is Screen.FrameworkBenchmarks -> {
-            FrameworkBenchmarksScreen(
-                onClose = { currentScreen = Screen.Main }
-            )
+            FrameworkBenchmarksScreen(onClose = onClose)
         }
     }
 }

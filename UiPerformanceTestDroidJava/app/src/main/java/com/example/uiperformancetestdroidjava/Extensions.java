@@ -29,6 +29,45 @@ public class Extensions {
      */
     public static void logPerf(String message) {
         Log.d(PERFORMANCE_TAG, message);
+        synchronized (Extensions.class) {
+            if (capture != null) {
+                capture.append(message).append('\n');
+            }
+        }
+    }
+
+    /** Log text of the running test, shown by the page's "Details…" button; null when not capturing. */
+    private static StringBuilder capture;
+
+    /** Starts copying log output into a fresh buffer (one test run). */
+    public static synchronized void beginCapture() {
+        capture = new StringBuilder();
+    }
+
+    /** Stops copying log output and returns what was captured. */
+    public static synchronized String endCapture() {
+        String text = capture == null ? "" : capture.toString();
+        capture = null;
+        return text;
+    }
+
+    /** Log lines of a captured run without the decorative separators and prefixes. */
+    public static String detailText(String captured) {
+        StringBuilder result = new StringBuilder();
+        for (String line : captured.split("\n")) {
+            String text = line.trim();
+            if (text.isEmpty() || text.replace(String.valueOf(LINE_CHAR), "").isEmpty()) {
+                continue;
+            }
+            if (text.startsWith(LINE_PREFIX)) {
+                text = text.substring(LINE_PREFIX.length()).trim();
+            }
+            if (result.length() > 0) {
+                result.append('\n');
+            }
+            result.append(text);
+        }
+        return result.toString();
     }
 
     /**

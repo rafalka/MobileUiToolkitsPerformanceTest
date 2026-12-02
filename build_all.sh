@@ -135,6 +135,9 @@ try_build "Compose" \
 try_build "Java" \
     "$SCRIPT_DIR/UiPerformanceTestDroidJava/build-android-apk.sh" ${FORWARD_ARGS[@]+"${FORWARD_ARGS[@]}"}
 
+try_build "React Native" \
+    "$SCRIPT_DIR/UiPerformanceTestReactNative/build-android-apk.sh" ${FORWARD_ARGS[@]+"${FORWARD_ARGS[@]}"}
+
 echo
 echo "════════════════════════════════════════════════════════════"
 echo " Build summary"

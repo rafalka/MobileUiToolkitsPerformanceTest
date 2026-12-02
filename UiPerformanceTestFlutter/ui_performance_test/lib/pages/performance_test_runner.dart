@@ -15,7 +15,21 @@ mixin PerformanceTestRunner<T extends StatefulWidget> on State<T> {
 
   bool get reportUiRenderingSplit => true;
 
-  int get maxOutputLines => 5;
+  /// Height of the one-line summary row, the same in every app of the suite.
+  static const double summaryRowHeight = 48;
+
+  /// Log text of the last test run, shown by the "Details…" button.
+  String _lastDetails = '';
+
+  bool _testAreaSizeLogged = false;
+
+  /// Logs the size of the test area once, so the suite can check it is the same in every app.
+  void logTestAreaSize(double width, double height) {
+    if (_testAreaSizeLogged) return;
+    _testAreaSizeLogged = true;
+    Extensions.logLine(
+        '${Extensions.linePrefix}Test area: ${width.toStringAsFixed(0)} x ${height.toStringAsFixed(0)} dp');
+  }
 
   /// Clears any previous test UI. UI benchmark pages override this to null out [pageContent];
   /// language/framework pages leave it as a no-op.
@@ -72,75 +86,122 @@ mixin PerformanceTestRunner<T extends StatefulWidget> on State<T> {
     }
   }
 
+  /// True while a test runs; further taps are ignored so runs cannot overlap (the log capture
+  /// shown under "Details…" belongs to one run).
+  bool _isRunning = false;
+
   Future<void> runTest(TestSpec test) async {
+    if (_isRunning) return;
+    _isRunning = true;
+
     final output = 'Starting test ${test.title}: ${test.description}';
-    Extensions.logLine('${Extensions.longLine}\n${Extensions.linePrefix}$output');
-    setState(() {
-      outputText = output;
-    });
-
-    if (test.prepareAction != null) {
-      await test.prepareAction!();
-    }
-
-    // Drop previous generated UI, then GC, before timing the next run.
-    clearPreviousTestUi();
-    await collectGarbageBeforeTest();
-
-    await WidgetsBinding.instance.endOfFrame;
-
-    final stopwatch = Stopwatch();
+    Extensions.beginCapture();
     try {
-      stopwatch.start();
-      await test.testAction();
-    } catch (e) {
-      Extensions.logLine(
-          '${Extensions.longLine}\n${Extensions.linePrefix} EXCEPTION:\n${Extensions.linePrefix} $e\n${Extensions.shortLine}');
-    } finally {
-      final prePaintTime = stopwatch.elapsedMilliseconds;
-      await WidgetsBinding.instance.endOfFrame;
-      stopwatch.stop();
-      final totalTime = stopwatch.elapsedMilliseconds;
-
-      reportLastExecutionTime(test.title, totalTime);
-
-      final output = reportUiRenderingSplit
-          ? 'UI rendering: ${totalTime - prePaintTime}ms\n${Extensions.linePrefix}Test completed in ${totalTime}ms'
-          : 'Test completed in ${totalTime}ms';
-      Extensions.logLine('${Extensions.linePrefix}$output\n${Extensions.longLine}');
+      Extensions.logLine('${Extensions.longLine}\n${Extensions.linePrefix}$output');
       setState(() {
-        outputText = 'Test completed in ${totalTime}ms';
+        outputText = output;
       });
+
+      if (test.prepareAction != null) {
+        await test.prepareAction!();
+      }
+
+      // Drop previous generated UI, then GC, before timing the next run.
+      clearPreviousTestUi();
+      await collectGarbageBeforeTest();
+
+      await WidgetsBinding.instance.endOfFrame;
+
+      final stopwatch = Stopwatch();
+      try {
+        stopwatch.start();
+        await test.testAction();
+      } catch (e) {
+        _logException(e);
+      } finally {
+        final prePaintTime = stopwatch.elapsedMilliseconds;
+        await WidgetsBinding.instance.endOfFrame;
+        stopwatch.stop();
+        final totalTime = stopwatch.elapsedMilliseconds;
+
+        reportLastExecutionTime(test.title, totalTime);
+
+        final output = reportUiRenderingSplit
+            ? 'UI rendering: ${totalTime - prePaintTime}ms\n${Extensions.linePrefix}Test completed in ${totalTime}ms'
+            : 'Test completed in ${totalTime}ms';
+        Extensions.logLine('${Extensions.linePrefix}$output\n${Extensions.longLine}');
+        setState(() {
+          outputText = 'Test completed in ${totalTime}ms';
+        });
+      }
 
       if (test.finalizeAction != null) {
         await test.finalizeAction!();
       }
+    } catch (e) {
+      // Prepare or finalize failed: report it instead of timing anything.
+      _logException(e);
+      if (mounted) {
+        setState(() {
+          outputText = 'Test failed: $e';
+        });
+      }
+    } finally {
+      _lastDetails = Extensions.endCapture();
+      _isRunning = false;
     }
   }
 
-  Widget buildOutputStrip() {
-    // No Container.alignment: with it the strip grows to its max height even for one line of output.
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      constraints: BoxConstraints(
-        maxHeight: 16.0 * 18 + 32,
-      ),
-      child: Text(
-        outputText,
-        maxLines: maxOutputLines,
-        overflow: TextOverflow.ellipsis,
-        style: const TextStyle(fontSize: 12),
+  void _logException(Object e) {
+    Extensions.logLine(
+        '${Extensions.longLine}\n${Extensions.linePrefix} EXCEPTION:\n${Extensions.linePrefix} $e\n${Extensions.shortLine}');
+  }
+
+  /// One-line summary of the current / last test, with a "Details…" button that shows every log
+  /// line of the last test in a dialog.
+  Widget buildSummaryBar() {
+    return SizedBox(
+      height: summaryRowHeight,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                outputText,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 12),
+              ),
+            ),
+            const SizedBox(width: 8),
+            TextButton(
+              onPressed: showDetails,
+              child: const Text('Details…'),
+            ),
+          ],
+        ),
       ),
     );
   }
 
-  Widget buildCloseButton() {
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: ElevatedButton(
-        onPressed: () => Navigator.of(context).pop(),
-        child: const Text('Close'),
+  void showDetails() {
+    final lines = Extensions.detailLines(_lastDetails);
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Details'),
+        scrollable: true,
+        content: Text(
+          lines.isEmpty ? 'No test has run yet.' : lines.join('\n'),
+          style: const TextStyle(fontSize: 12),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Close'),
+          ),
+        ],
       ),
     );
   }

@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import '../models/test_spec.dart';
 import 'performance_test_runner.dart';
 
-/// Host page for non-UI (language / framework) benchmarks: vertical test buttons and a
-/// log strip, without a content area for rendered views.
+/// Host page for non-UI (language / framework) benchmarks: vertical test buttons and a one-line
+/// summary with a Details button, without a content area for rendered views.
 abstract class BenchmarkBasePage extends StatefulWidget {
   const BenchmarkBasePage({super.key});
 
@@ -17,9 +17,6 @@ abstract class BenchmarkBasePageState<T extends BenchmarkBasePage> extends State
     with PerformanceTestRunner {
   @override
   bool get reportUiRenderingSplit => false;
-
-  @override
-  int get maxOutputLines => 16;
 
   @override
   void initState() {
@@ -48,8 +45,8 @@ abstract class BenchmarkBasePageState<T extends BenchmarkBasePage> extends State
                   .toList(),
             ),
           ),
-          buildOutputStrip(),
-          buildCloseButton(),
+          // The summary is the last row here: keep it above the system navigation bar.
+          SafeArea(top: false, child: buildSummaryBar()),
         ],
       ),
     );

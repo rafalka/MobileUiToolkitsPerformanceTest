@@ -3,11 +3,16 @@ package com.example.uiperformancetestdroid.ui
 import android.os.Handler
 import android.os.Looper
 import android.view.Choreographer
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.uiperformancetestdroid.utils.Extensions
 import kotlinx.coroutines.CompletableDeferred
@@ -105,7 +110,6 @@ internal fun TestPageShell(
     tests: List<TestSpec>,
     onClose: () -> Unit,
     reportUiRenderingSplit: Boolean,
-    maxOutputLines: Int,
     clearPreviousTestUi: () -> Unit = {},
     buttonsContent: @Composable ColumnScope.(
         lastExecutionTimes: Map<String, String>,
@@ -115,6 +119,8 @@ internal fun TestPageShell(
     bodyContent: (@Composable ColumnScope.() -> Unit)?,
 ) {
     var outputText by remember { mutableStateOf("") }
+    var details by remember { mutableStateOf("") }
+    var showDetails by remember { mutableStateOf(false) }
     var lastExecutionTimes by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     var executionStats by remember { mutableStateOf<Map<String, Pair<Long, Int>>>(emptyMap()) }
     var isRunning by remember { mutableStateOf(false) }
@@ -167,7 +173,7 @@ internal fun TestPageShell(
         } else {
             "Test completed in ${totalTime}ms"
         }
-        outputText = appendOutputLine(outputText, output, maxOutputLines)
+        outputText = "Test completed in ${totalTime}ms"
         Extensions.logPerf("${Extensions.LINE_PREFIX}$output\n${Extensions.LONG_LINE}")
 
         test.finalizeAction?.invoke()
@@ -190,6 +196,7 @@ internal fun TestPageShell(
         isRunning = true
         val output = "Starting test ${test.title}: ${test.description}"
         outputText = output
+        Extensions.beginCapture()
         Extensions.logPerf("${Extensions.LONG_LINE}\n${Extensions.LINE_PREFIX}$output")
 
         scope.launch {
@@ -201,51 +208,68 @@ internal fun TestPageShell(
                     runSingleTest(test)
                 }
             } finally {
+                details = Extensions.endCapture()
                 isRunning = false
             }
         }
     }
+
+    // No Close button (it took space from the test area): system back returns to the main page.
+    BackHandler(onBack = onClose)
 
     Column(
         modifier = Modifier.fillMaxSize()
     ) {
         buttonsContent(lastExecutionTimes, isRunning, ::onTestClick)
 
-        HorizontalDivider()
-
         bodyContent?.invoke(this)
 
-        Text(
-            text = outputText,
+        // One-line summary; every log line of the last test is under "Details…".
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(8.dp),
-            style = MaterialTheme.typography.bodySmall
-        )
-
-        Button(
-            onClick = onClose,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(8.dp)
+                .height(SUMMARY_ROW_HEIGHT)
+                .padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text("Close")
+            Text(
+                text = outputText,
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            TextButton(onClick = { showDetails = true }) {
+                Text("Details…")
+            }
         }
     }
+
+    if (showDetails) {
+        val lines = Extensions.detailLines(details)
+        AlertDialog(
+            onDismissRequest = { showDetails = false },
+            confirmButton = {
+                TextButton(onClick = { showDetails = false }) { Text("Close") }
+            },
+            title = { Text("Details") },
+            text = {
+                Text(
+                    text = if (lines.isEmpty()) "No test has run yet." else lines.joinToString("\n"),
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+        )
+    }
 }
 
-private fun appendOutputLine(current: String, line: String, maxLines: Int): String {
-    val lines = if (current.isEmpty()) {
-        mutableListOf<String>()
-    } else {
-        current.split('\n').toMutableList()
-    }
-    lines.add(line)
-    if (lines.size > maxLines) {
-        return lines.takeLast(maxLines).joinToString("\n")
-    }
-    return lines.joinToString("\n")
-}
+/** Height of the test buttons row, the same in every app of the suite. */
+internal val BUTTONS_ROW_HEIGHT = 88.dp
+
+/** Height of the one-line summary row, the same in every app of the suite. */
+internal val SUMMARY_ROW_HEIGHT = 48.dp
 
 /** Forces a GC cycle after UI clear so prior allocations do not inflate the next timed run. */
 private fun collectGarbageBeforeTest() {

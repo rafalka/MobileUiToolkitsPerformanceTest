@@ -118,25 +118,38 @@ public class MainWindow : Window
         {
             RowDefinitions = new RowDefinitions
             {
-                new RowDefinition { Height = GridLength.Auto }, // Back button
+                // Title bar row: 56dp, like the title bars of the other apps (keeps test areas similar).
+                new RowDefinition { Height = new GridLength(56) },
                 new RowDefinition { Height = GridLength.Star }  // Content
             }
         };
 
-        // Back button
+        // Title bar: back button and page title
         var backButton = new Button
         {
             Content = "← Back",
-            HorizontalAlignment = HorizontalAlignment.Left,
-            Margin = new Thickness(8),
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(8, 0),
             Padding = new Thickness(12, 6)
         };
         backButton.Click += (sender, args) =>
         {
             NavigateBack();
         };
-        Grid.SetRow(backButton, 0);
-        container.Children.Add(backButton);
+
+        var titleBar = new DockPanel { LastChildFill = true };
+        DockPanel.SetDock(backButton, Dock.Left);
+        titleBar.Children.Add(backButton);
+        titleBar.Children.Add(new TextBlock
+        {
+            Text = (contentView as PerformanceTestView)?.PageTitle ?? string.Empty,
+            FontSize = 20,
+            VerticalAlignment = VerticalAlignment.Center,
+            TextTrimming = TextTrimming.CharacterEllipsis,
+            Margin = new Thickness(8, 0),
+        });
+        Grid.SetRow(titleBar, 0);
+        container.Children.Add(titleBar);
 
         // Content
         Grid.SetRow(contentView, 1);

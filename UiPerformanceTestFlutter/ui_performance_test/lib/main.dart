@@ -17,6 +17,9 @@ class MyApp extends StatelessWidget {
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
         useMaterial3: true,
+        // 56dp like the title bars of the other apps (Material 3 defaults to 64dp), so the test
+        // areas stay similar across the suite.
+        appBarTheme: const AppBarTheme(toolbarHeight: 56),
       ),
       home: const MainPage(),
     );
