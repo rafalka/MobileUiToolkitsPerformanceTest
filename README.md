@@ -111,34 +111,39 @@ Average time is the mean of timed attempts after the first attempt (first attemp
 
 Language workload sizes come from [`LanguageBenchmarks.json`](LanguageBenchmarks.json). Platform-specific file I/O API names are merged in the summary as **File write** / **File read**.
 
+React Native columns were measured on 2026-12-02 (11 runs of each Run All, first excluded); the other columns are from the earlier runs.
+
 ### Language Benchmarks (average ms)
 
-| Test | Java | Compose | Flutter | Avalonia | MAUI 10 | MAUI 11 |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Run All | 473 | 408 | 496 | 1006 | 1079 | 591 |
-| Integer for-loop | 62 | 53 | 77 | 89 | 87 | 53 |
-| Floating-point ops | 209 | 199 | 23 | 320 | 332 | 196 |
-| Direct method calls | 29 | 16 | 83 | 128 | 138 | 86 |
-| Virtual method calls | 17 | 20 | 67 | 111 | 103 | 81 |
-| Array fill and sum | 6 | 10 | 4 | 30 | 34 | 2 |
-| Buffer reuse | 138 | 122 | 195 | 291 | 281 | 135 |
-| Memory fill and copy | 9 | 14 | 28 | 25 | 37 | 22 |
+| Test | Java | Compose | Flutter | Avalonia | MAUI 10 | MAUI 11 | React Native |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Run All | 473 | 408 | 496 | 1006 | 1079 | 591 | 21248 ⁴ |
+| Integer for-loop | 62 | 53 | 77 | 89 | 87 | 53 | 1008 |
+| Floating-point ops | 209 | 199 | 23 | 320 | 332 | 196 | 444 |
+| Direct method calls | 29 | 16 | 83 | 128 | 138 | 86 | 450 |
+| Virtual method calls | 17 | 20 | 67 | 111 | 103 | 81 | 1283 |
+| Array fill and sum | 6 | 10 | 4 | 30 | 34 | 2 | 360 |
+| Buffer reuse | 138 | 122 | 195 | 291 | 281 | 135 | 17489 ⁴ |
+| Memory fill and copy | 9 | 14 | 28 | 25 | 37 | 22 | 173 |
+
+⁴ Buffer reuse reads the buffer's `length` in its inner loops, like the other apps; on Hermes each read costs ~20 ns
+(about 204 M reads), so it dominates the React Native Run All.
 
 ### Framework Benchmarks (average ms)
 
-| Test | Java | Compose | Flutter | Avalonia | MAUI 10 | MAUI 11 |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Run All | 1142 | 1492 | 425 | 852 | 970 | 377 |
-| List add and enumerate | 338 | 664 | 91 | 78 | 53 | 30 |
-| Array resize and copy | 20 | 24 | 45 | 102 | 146 | 48 |
-| Dictionary insert and lookup | 72 | 220 | 140 | 35 | 58 | 18 |
-| Naive string concatenation | 563 | 377 | 15 | 305 | 382 | 38 |
-| StringBuilder append | 0 | 0 | 0 | 0 | 0 | 0 |
-| Managed allocation pressure | 132 | 196 | 52 | 272 | 268 | 209 |
-| File write | 3 | 3 | 44 | 3 | 6 | 4 |
-| File read | 2 | 2 | 11 | 9 | 38 | 12 |
-| Load LocationSchedules.json asset | 1 | 5 | 0 | 8 | 16 | 16 |
-| Deserialize LocationSchedules.json | 2 | 2 | 0 | 4 | 3 | 2 |
+| Test | Java | Compose | Flutter | Avalonia | MAUI 10 | MAUI 11 | React Native |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Run All | 1142 | 1492 | 425 | 852 | 970 | 377 | 1519 |
+| List add and enumerate | 338 | 664 | 91 | 78 | 53 | 30 | 306 |
+| Array resize and copy | 20 | 24 | 45 | 102 | 146 | 48 | 464 |
+| Dictionary insert and lookup | 72 | 220 | 140 | 35 | 58 | 18 | 251 |
+| Naive string concatenation | 563 | 377 | 15 | 305 | 382 | 38 | 1 |
+| StringBuilder append | 0 | 0 | 0 | 0 | 0 | 0 | 2 |
+| Managed allocation pressure | 132 | 196 | 52 | 272 | 268 | 209 | 399 |
+| File write | 3 | 3 | 44 | 3 | 6 | 4 | 7 |
+| File read | 2 | 2 | 11 | 9 | 38 | 12 | 38 |
+| Load LocationSchedules.json asset | 1 | 5 | 0 | 8 | 16 | 16 | 51 |
+| Deserialize LocationSchedules.json | 2 | 2 | 0 | 4 | 3 | 2 | 0 |
 
 ### Single Grid comparison (2026-11-29)
 
@@ -155,6 +160,7 @@ Versions used to build the measured APKs:
 | Flutter | Flutter 3.47.5 (stable, engine af7e796e16) | Dart 3.13.4, AOT (release) |
 | Avalonia | Avalonia 12.1.1 (Android, Fluent theme) | .NET SDK 10.0.404, .NET 10.0.11 runtime, Mono |
 | MAUI 10 | Microsoft.Maui.Controls 10.0.130; DrawnUi.Maui 1.10.8.16; SkiaUi.Maui 1.18.0; SkiaSharp 4.157.0 | .NET SDK 10.0.404 (workload set 10.0.400.1, .NET for Android 36.1.69), .NET 10.0.11 runtime, Mono |
+| React Native | React Native 0.88.1 (New Architecture / Fabric), React 19.3.0, @dr.pogodin/react-native-fs 2.41.0 | AGP 9.2.1, Kotlin 2.2.0, targetSdk 36, Hermes (hermes-v260318099.0.5, bytecode precompiled) |
 | MAUI 11 | Microsoft.Maui.Controls 11.0.10; DrawnUi.Maui 1.10.8.16; SkiaUi.Maui 1.18.0; SkiaSharp 4.157.0 | .NET SDK 11.0.100 (maui-android workload 11.0.0, .NET for Android 37.2.31) ³, .NET 11.0.0 runtime, CoreCLR |
 
 ³ All MAUI 11 rows come from an APK rebuilt with the GA SDK and re-run in one app session per round (two rounds × 10
@@ -163,8 +169,10 @@ a preview above the GA release; it now prefers released SDKs); its results were 
 
 The clock starts when the test button handler begins and stops once the UI thread has built, measured, laid out and
 drawn (recorded) the new content — after the first frame's traversal on Android Views / MAUI Controls / Java,
-after `endOfFrame` on Flutter, after the first draw of the generated root on Compose, and after the Render-priority
-layout/commit job on Avalonia. GPU rasterization on the render thread is not included for these.
+after `endOfFrame` on Flutter, after the first draw of the generated root on Compose, after the Render-priority
+layout/commit job on Avalonia, and on React Native after the traversal of the frame that mounts the committed Fabric
+tree (a Choreographer frame callback posted once React's `useLayoutEffect` has run). GPU rasterization on the render
+thread is not included for these.
 DrawnUi and SkiaUi lay out and/or record inside their own frame pipeline, so those pages wait for the first frame the
 GPU canvas has composited; their times therefore also include rasterization.
 
@@ -174,6 +182,7 @@ GPU canvas has composited; their times therefore also include rasterization.
 | Android native (Compose) | `Column`/`Row`/`Box` + `BasicText` | 170 | 164 | 245 |
 | Flutter 3.47 | `Column`/`Row`/`Container` + `Text` | 123 | 112 | 200 |
 | Avalonia 12.1 | `Grid` + `TextBlock`/`Image` | 230 | 222 | 306 |
+| React Native 0.88 | `View` + `Text`/`Image` ⁵ | 600 | 583 | 1052 |
 | MAUI 10 (10.0.130) | MAUI Controls `Grid` | 1612 ¹ | 1618 ¹ | 1476 |
 | MAUI 11 (11.0.10) | MAUI Controls `Grid` | 745 ³ | 758 ³ | 1405 |
 | MAUI 10 + DrawnUi 1.10.8.16 | `SkiaLayout` grid | 530 | 544 | 1216 |
@@ -196,6 +205,11 @@ before has no cache key, so every avatar decoded the PNG again in the background
 noisy), and Release builds pin MAUI's visual tree diagnostics off (`EnableMauiDiagnostics=false`). `SkUiGrid` now ranges
 297–419 ms (MAUI 10) and 158–377 ms (MAUI 11). Most of its remaining gap to Core is building ~2,000 MAUI
 `BindableObject`s (~160 ms on MAUI 10, ~120 ms on MAUI 11, vs ~16 ms for Core nodes).
+
+⁵ Measured 2026-12-02 (11 runs, one session; range 546–688 ms). About 404 ms of the average is after React has
+committed the tree (Fabric creating, measuring and drawing the ~2,000 native views); the rest is React render, Yoga
+layout and commit on the JS thread. The avatar bitmap is decoded asynchronously by Fresco and may appear after the
+measured frame.
 
 Core (Shaped text) measured the same as Core (default): MAUI 10 108 / 109, MAUI 11 84 / 80 ms (average / median).
 
